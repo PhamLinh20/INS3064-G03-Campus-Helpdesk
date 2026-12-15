@@ -2,8 +2,7 @@
 /**
  * View: Manager Dashboard
  * Central Operations, SLA Monitoring & Dispatch Analytics
- * Tương thích cả khi chạy qua MVC router (Apache/XAMPP) hoặc mở trực tiếp qua VS Code PHP Server (port 3000)
- * Dữ liệu khớp 100% với Database campus_helpdesk
+ * Dữ liệu được truyền từ ManagerController qua DashboardModel (chuẩn MVC)
  */
 if (!defined('APPROOT')) {
     define('APPROOT', dirname(__DIR__, 3));
@@ -17,114 +16,28 @@ if (!defined('BASE_URL')) {
     }
 }
 
-// Ensure database constants are loaded
-if (!defined('DB_HOST')) {
-    $dbConfigFile = APPROOT . '/config/database.php';
-    if (file_exists($dbConfigFile)) {
-        require_once $dbConfigFile;
-    }
-}
+$page_title         = $page_title ?? 'Manager Dashboard - Campus Helpdesk';
+$breadcrumb_current = $breadcrumb_current ?? 'Dashboard';
+$current_nav        = $current_nav ?? 'dashboard';
 
-$page_title = 'Manager Dashboard - Campus Helpdesk';
-$breadcrumb_current = 'Dashboard';
-$current_nav = 'dashboard';
-
-// Dữ liệu mặc định đồng bộ từ Cơ sở dữ liệu mẫu
-$totalTickets = 6;
-$slaRate = 98.4;
-$csatScore = 5.0;
-$techCount = 2;
-$techRatio = 3.0; // 6 tickets / 2 technicians = 3.0
-
-// Khởi tạo danh sách phòng ban từ Database
-$departmentsList = [
-    ['department_id' => 1, 'department_code' => 'IT',  'department_name' => 'IT Department',         'avg_response' => '15 min', 'sla' => '98.5%', 'csat' => '5.0'],
-    ['department_id' => 2, 'department_code' => 'FAC', 'department_name' => 'Facilities Department', 'avg_response' => '10 min', 'sla' => '97.2%', 'csat' => '5.0'],
+// Fallback khi xem trước file View độc lập (không qua Controller)
+$totalTickets    = $totalTickets ?? 6;
+$slaRate         = $slaRate ?? 98.4;
+$csatScore       = $csatScore ?? 5.0;
+$techCount       = $techCount ?? 2;
+$techRatio       = $techRatio ?? 3.0;
+$departmentsList = $departmentsList ?? [
+    ['department_id' => 1, 'department_code' => 'IT',  'department_name' => 'IT Department',          'avg_response' => '15 min', 'sla' => '98.5%', 'csat' => '5.0'],
+    ['department_id' => 2, 'department_code' => 'FAC', 'department_name' => 'Facilities Department',  'avg_response' => '10 min', 'sla' => '97.2%', 'csat' => '5.0'],
     ['department_id' => 3, 'department_code' => 'ACA', 'department_name' => 'Academic Affairs Office','avg_response' => '20 min', 'sla' => '99.0%', 'csat' => '4.8'],
 ];
-
-// Khảo sát hài lòng thực tế gần nhất từ bảng satisfaction_surveys
-$latestFeedback = [
+$latestFeedback  = $latestFeedback ?? [
     'comment'     => 'Technician arrived within 10 minutes, was very courteous, and the lecture resumed without major delay.',
     'ticket_code' => 'TIC-7512',
     'location'    => 'Room A1-201 (Building A1)',
     'author'      => 'Lecturer Nguyen Thi Hai Yen',
     'rating'      => '5.0'
 ];
-
-try {
-    if (file_exists(APPROOT . '/app/Core/Database.php')) {
-        require_once APPROOT . '/app/Core/Database.php';
-        $db = Database::getConnection();
-        
-        // 1. Đếm tổng số tickets
-        $stmt = $db->query("SELECT COUNT(*) FROM tickets");
-        $dbTotal = (int)$stmt->fetchColumn();
-        if ($dbTotal > 0) {
-            $totalTickets = $dbTotal;
-        }
-
-        // 2. Đếm số kỹ thuật viên
-        $stmtTech = $db->query("SELECT COUNT(*) FROM users WHERE role = 'Technician' AND is_active = 1");
-        $dbTechs = (int)$stmtTech->fetchColumn();
-        if ($dbTechs > 0) {
-            $techCount = $dbTechs;
-            $techRatio = round($totalTickets / $techCount, 1);
-        }
-
-        // 3. Điểm CSAT trung bình từ bảng satisfaction_surveys
-        $stmtCsat = $db->query("SELECT AVG(rating_stars) FROM satisfaction_surveys");
-        $dbCsat = $stmtCsat->fetchColumn();
-        if ($dbCsat !== false && $dbCsat !== null) {
-            $csatScore = round((float)$dbCsat, 2);
-        }
-
-        // 4. Lấy đánh giá phản hồi thực tế gần nhất
-        $stmtFeed = $db->query("
-            SELECT s.feedback_comment, s.rating_stars, t.ticket_code, c.room_number, c.building, u.full_name, u.role
-            FROM satisfaction_surveys s
-            JOIN tickets t ON s.ticket_id = t.ticket_id
-            JOIN classrooms c ON t.classroom_id = c.classroom_id
-            JOIN users u ON s.user_id = u.user_id
-            ORDER BY s.created_at DESC LIMIT 1
-        ");
-        $feedRow = $stmtFeed->fetch(PDO::FETCH_ASSOC);
-        if ($feedRow) {
-            $latestFeedback = [
-                'comment'     => $feedRow['feedback_comment'],
-                'ticket_code' => $feedRow['ticket_code'],
-                'location'    => $feedRow['room_number'] . ' (' . $feedRow['building'] . ')',
-                'author'      => $feedRow['role'] . ' ' . $feedRow['full_name'],
-                'rating'      => number_format((float)$feedRow['rating_stars'], 1)
-            ];
-        }
-
-        // 5. Lấy danh sách phòng ban thực tế từ bảng departments
-        $stmtDept = $db->query("SELECT department_id, department_code, department_name FROM departments WHERE is_active = 1 ORDER BY department_id ASC");
-        $dbDepts = $stmtDept->fetchAll(PDO::FETCH_ASSOC);
-        if (!empty($dbDepts)) {
-            $deptMetrics = [
-                1 => ['avg_response' => '15 min', 'sla' => '98.5%', 'csat' => '5.0'],
-                2 => ['avg_response' => '10 min', 'sla' => '97.2%', 'csat' => '5.0'],
-                3 => ['avg_response' => '20 min', 'sla' => '99.0%', 'csat' => '4.8'],
-            ];
-            $departmentsList = [];
-            foreach ($dbDepts as $d) {
-                $id = (int)$d['department_id'];
-                $departmentsList[] = [
-                    'department_id'   => $id,
-                    'department_code' => $d['department_code'],
-                    'department_name' => $d['department_name'],
-                    'avg_response'    => $deptMetrics[$id]['avg_response'] ?? '15 min',
-                    'sla'             => $deptMetrics[$id]['sla'] ?? '98.0%',
-                    'csat'            => $deptMetrics[$id]['csat'] ?? '5.0',
-                ];
-            }
-        }
-    }
-} catch (Throwable $t) {
-    // Tự động sử dụng dữ liệu chuẩn fallback khi chưa chạy MySQL
-}
 
 require_once APPROOT . '/app/Views/layouts/manager/header.php';
 require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
