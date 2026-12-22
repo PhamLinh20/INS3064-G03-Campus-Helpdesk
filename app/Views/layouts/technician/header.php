@@ -203,11 +203,17 @@ if (empty($userInitials)) $userInitials = 'NDA';
 
   <!-- Right Actions: Notifications & Avatar with Dropdown -->
   <div class="flex items-center gap-space-md">
-    <!-- Notification Bell (Truy cập trang Notifications theo yêu cầu) -->
-    <a href="<?= BASE_URL ?>/technician/notifications" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors cursor-pointer" title="Notifications">
+    <!-- Notification Bell (Truy cập trang Notifications dùng chung) -->
+    <a href="<?= BASE_URL ?>/notifications/index" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors cursor-pointer" title="Notifications">
       <span class="material-symbols-outlined text-[20px]">notifications</span>
-      <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error"></span>
+      <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error text-[10px] font-bold flex items-center justify-center leading-none"></span>
     </a>
+    <script>
+      fetch('<?= BASE_URL ?>/notifications/unreadCount').then(r => r.json()).then(d => {
+        const b = document.getElementById('notif-badge');
+        if (b && d.unread > 0) { b.textContent = d.unread > 99 ? '99+' : d.unread; b.classList.remove('hidden'); }
+      }).catch(() => {});
+    </script>
 
     <!-- Avatar with Dropdown Trigger & Chevron Indicator -->
     <div class="relative pl-space-sm" id="tech-user-menu-container">

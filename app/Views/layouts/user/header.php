@@ -176,10 +176,16 @@ if (empty($userInitials)) $userInitials = 'NMK';
     </div>
   </div>
   <div class="flex items-center gap-space-md shrink-0">
-    <button class="relative p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors cursor-pointer" type="button" title="Notifications">
+    <a href="<?= BASE_URL ?>/notifications/index" class="relative p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors cursor-pointer" title="Notifications">
       <span class="material-symbols-outlined text-[20px]">notifications</span>
-      <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error font-caption text-caption flex items-center justify-center font-semibold ring-2 ring-surface-container-lowest shadow-sm leading-none">2</span>
-    </button>
+      <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error font-caption text-caption flex items-center justify-center font-semibold ring-2 ring-surface-container-lowest shadow-sm leading-none"></span>
+    </a>
+    <script>
+      fetch('<?= BASE_URL ?>/notifications/unreadCount').then(r => r.json()).then(d => {
+        const b = document.getElementById('notif-badge');
+        if (b && d.unread > 0) { b.textContent = d.unread > 99 ? '99+' : d.unread; b.classList.remove('hidden'); }
+      }).catch(() => {});
+    </script>
     <div class="w-8 h-8 rounded-full bg-surface-container-high text-primary-container font-label-default text-label-default flex items-center justify-center font-semibold select-none" title="<?= htmlspecialchars($userName) ?>">
       <?= htmlspecialchars($userInitials) ?>
     </div>
