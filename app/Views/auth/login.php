@@ -130,9 +130,6 @@ $loginAction = defined('BASE_URL') && !empty(BASE_URL) ? BASE_URL . '/auth/login
             <div class="text-[11px] text-blue-200/80 font-medium">IT &amp; Facilities Operations</div>
           </div>
         </div>
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-semibold text-emerald-300 font-mono">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>SYSTEM OPERATIONAL
-        </div>
       </div>
 
       <!-- Left Body: Incident Headline with Cyan Accent -->
@@ -272,13 +269,6 @@ $loginAction = defined('BASE_URL') && !empty(BASE_URL) ? BASE_URL . '/auth/login
             <span class="text-slate-300">|</span>
             <span>Facilities: <a href="tel:02437654321" class="font-semibold text-slate-900 font-mono hover:text-[#1E4FA3] transition">024 3765 4321</a></span>
           </div>
-        </div>
-
-        <div class="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 text-center">
-          <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path clip-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fill-rule="evenodd"></path>
-          </svg>
-          <span>Protected by University SSO</span>
         </div>
       </div>
     </div>
