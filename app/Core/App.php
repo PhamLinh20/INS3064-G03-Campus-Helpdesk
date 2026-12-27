@@ -65,13 +65,26 @@ class App {
 
     /**
      * Bóc tách và làm sạch chuỗi URL nhận từ biến $_GET['url']
+     * Hỗ trợ fallback qua REQUEST_URI khi chạy PHP built-in server (không có .htaccess)
      * @return array Mảng chứa các đoạn path của URL
      */
     private function parseUrl(): array {
-        if (isset($_GET['url'])) {
-            // Cắt bỏ dấu gạch chéo dư thừa ở cuối và lọc ký tự không hợp lệ
+        if (isset($_GET['url']) && $_GET['url'] !== '') {
             return explode('/', filter_var(rtrim($_GET['url'], '/'), FILTER_SANITIZE_URL));
         }
+
+        if (!empty($_SERVER['REQUEST_URI'])) {
+            $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '';
+            $projectPrefix = '/INS3064-G03-Campus-Helpdesk';
+            if (stripos($path, $projectPrefix) === 0) {
+                $path = substr($path, strlen($projectPrefix));
+            }
+            $path = trim($path, '/');
+            if ($path !== '' && $path !== 'index.php') {
+                return explode('/', filter_var($path, FILTER_SANITIZE_URL));
+            }
+        }
+
         return [];
     }
 }
