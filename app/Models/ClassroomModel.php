@@ -126,4 +126,21 @@ class ClassroomModel {
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$isActive === 1 ? 1 : 0, $classroomId]);
     }
+
+    public function assetCount(int $classroomId): int {
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM assets WHERE classroom_id = ?");
+        $stmt->execute([$classroomId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function ticketCount(int $classroomId): int {
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM tickets WHERE classroom_id = ?");
+        $stmt->execute([$classroomId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function delete(int $classroomId): void {
+        $stmt = $this->db->prepare("DELETE FROM classrooms WHERE classroom_id = ?");
+        $stmt->execute([$classroomId]);
+    }
 }
