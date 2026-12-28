@@ -35,7 +35,7 @@ class TicketModel {
              WHERE ta.assignment_status = 'Rejected'
                 OR (t.status = 'Closed' AND EXISTS (
                     SELECT 1 FROM ticket_status_logs l
-                    WHERE l.ticket_id = t.ticket_id AND l.note LIKE 'Rejected:%'
+                    WHERE l.ticket_id = t.ticket_id AND l.notes LIKE 'Rejected:%'
                 ))"
         )->fetchColumn();
 
@@ -81,7 +81,7 @@ class TicketModel {
         } elseif ($tab === 'rejected') {
             $sql .= " AND (ta.assignment_status = 'Rejected' OR (t.status = 'Closed' AND EXISTS (
                         SELECT 1 FROM ticket_status_logs l
-                        WHERE l.ticket_id = t.ticket_id AND l.note LIKE 'Rejected:%'
+                        WHERE l.ticket_id = t.ticket_id AND l.notes LIKE 'Rejected:%'
                       )))";
         } else {
             $sql .= " AND t.status = 'Pending'";
@@ -200,7 +200,7 @@ class TicketModel {
 
             // Ghi log trạng thái
             $log = $this->db->prepare(
-                "INSERT INTO ticket_status_logs (ticket_id, changed_by, old_status, new_status, note)
+                "INSERT INTO ticket_status_logs (ticket_id, changed_by, old_status, new_status, notes)
                  VALUES (:ticket_id, :changed_by, :old_st, :new_st, :note)"
             );
             $log->execute([
@@ -237,7 +237,7 @@ class TicketModel {
             $upd->execute([':id' => $ticketId]);
 
             $log = $this->db->prepare(
-                "INSERT INTO ticket_status_logs (ticket_id, changed_by, old_status, new_status, note)
+                "INSERT INTO ticket_status_logs (ticket_id, changed_by, old_status, new_status, notes)
                  VALUES (:ticket_id, :changed_by, :old_st, 'Closed', :note)"
             );
             $log->execute([
