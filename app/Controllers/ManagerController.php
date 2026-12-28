@@ -99,9 +99,16 @@ class ManagerController extends Controller {
         $deadline = trim($_GET['deadline'] ?? '');
 
         $tabCounts   = $ticketModel->getTabCounts();
-        $tickets     = $ticketModel->getTicketsByTab($tab, $search, $priority, $building, $status, $deadline);
+        $allTickets  = $ticketModel->getTicketsByTab($tab, $search, $priority, $building, $status, $deadline);
         $technicians = $ticketModel->getActiveTechnicians();
         $buildings   = $ticketModel->getBuildings();
+
+        // Pagination: 10 tickets per page
+        $perPage     = 10;
+        $totalFiltered = count($allTickets);
+        $totalPages  = max(1, (int) ceil($totalFiltered / $perPage));
+        $currentPage = max(1, min($totalPages, (int) ($_GET['page'] ?? 1)));
+        $tickets     = array_slice($allTickets, ($currentPage - 1) * $perPage, $perPage);
 
         $flashSuccess = $_SESSION['flash_success'] ?? null;
         $flashError   = $_SESSION['flash_error'] ?? null;
@@ -114,6 +121,9 @@ class ManagerController extends Controller {
             'active_tab'         => $tab,
             'tab_counts'         => $tabCounts,
             'tickets'            => $tickets,
+            'total_filtered'     => $totalFiltered,
+            'current_page'       => $currentPage,
+            'total_pages'        => $totalPages,
             'technicians'        => $technicians,
             'buildings'          => $buildings,
             'search'             => $search,

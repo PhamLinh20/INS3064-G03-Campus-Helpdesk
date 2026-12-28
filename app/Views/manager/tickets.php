@@ -37,7 +37,7 @@ $statusMap = [
 ?>
 
 <div class="pl-64">
-  <main class="relative pt-24 pb-12 px-8 w-full min-h-screen bg-background">
+  <main class="relative pt-24 pb-12 px-8 w-full min-h-screen bg-[#F1F5F9]">
     <div class="max-w-[1400px] mx-auto flex flex-col w-full gap-5">
 
       <!-- Flash Messages -->
@@ -57,28 +57,29 @@ $statusMap = [
       <!-- Main Card Container -->
       <div class="bg-surface-container-lowest rounded-2xl border border-surface-variant/50 shadow-sm overflow-hidden">
 
-        <!-- Top Tabs & Filter Bar -->
-        <div class="p-5 border-b border-surface-variant/40 space-y-4">
-          <!-- 3 Pill Tabs -->
-          <div class="flex flex-wrap items-center gap-2.5">
-            <?php
-              $tabs = [
-                'pending'  => ['label' => 'Pending Tickets',  'count' => $tab_counts['pending']],
-                'active'   => ['label' => 'Active Tasks',     'count' => $tab_counts['active']],
-                'rejected' => ['label' => 'Rejected Tickets', 'count' => $tab_counts['rejected']],
-              ];
-              foreach ($tabs as $tKey => $tInfo):
-                $isActive = ($active_tab === $tKey);
-            ?>
-              <a href="<?= BASE_URL ?>/manager/tickets?tab=<?= $tKey ?>"
-                 class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition <?= $isActive ? 'bg-[#0B2A5B] text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70' ?>">
-                <span><?= $tInfo['label'] ?></span>
-                <span class="px-2 py-0.5 rounded-full text-xs font-bold <?= $isActive ? 'bg-white/20 text-white' : 'bg-white text-slate-600' ?>">
-                  <?= (int) $tInfo['count'] ?>
-                </span>
-              </a>
-            <?php endforeach; ?>
-          </div>
+        <!-- Top Underline Tabs -->
+        <div class="px-6 pt-3 border-b border-slate-200 flex items-center gap-6 overflow-x-auto">
+          <?php
+            $tabs = [
+              'pending'  => ['label' => 'Pending Tickets',  'count' => $tab_counts['pending']],
+              'active'   => ['label' => 'Active Tasks',     'count' => $tab_counts['active']],
+              'rejected' => ['label' => 'Rejected Tickets', 'count' => $tab_counts['rejected']],
+            ];
+            foreach ($tabs as $tKey => $tInfo):
+              $isActive = ($active_tab === $tKey);
+          ?>
+            <a href="<?= BASE_URL ?>/manager/tickets?tab=<?= $tKey ?>"
+               class="inline-flex items-center gap-2 pb-3.5 pt-2 text-sm font-semibold border-b-2 transition whitespace-nowrap <?= $isActive ? 'border-[#0B2A5B] text-[#0B2A5B]' : 'border-transparent text-slate-500 hover:text-slate-800' ?>">
+              <span><?= $tInfo['label'] ?></span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold <?= $isActive ? 'bg-blue-100 text-[#0B2A5B]' : 'bg-slate-100 text-slate-600' ?>">
+                <?= (int) $tInfo['count'] ?>
+              </span>
+            </a>
+          <?php endforeach; ?>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="px-6 py-4 border-b border-slate-200/80">
 
           <!-- Filter Row -->
           <form method="GET" action="<?= BASE_URL ?>/manager/tickets" class="flex flex-wrap items-center gap-3">
@@ -134,7 +135,7 @@ $statusMap = [
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 font-bold bg-slate-50/60">
+              <tr class="border-b border-[#0B2A5B] text-[11px] uppercase tracking-wider text-white/95 font-bold bg-[#0B2A5B] divide-x divide-white/15">
                 <th class="py-3.5 px-6">Ticket</th>
                 <?php if ($active_tab === 'pending'): ?>
                   <th class="py-3.5 px-5">Location</th>
@@ -311,6 +312,50 @@ $statusMap = [
               <?php endif; ?>
             </tbody>
           </table>
+        </div>
+
+        <!-- Table Footer & Pagination (10 per page) -->
+        <?php
+          $shownCount    = count($tickets);
+          $totalFiltered = (int) ($total_filtered ?? $shownCount);
+          $currentPage   = (int) ($current_page ?? 1);
+          $totalPages    = (int) ($total_pages ?? 1);
+          $startIdx      = $shownCount > 0 ? (($currentPage - 1) * 10 + 1) : 0;
+          $endIdx        = $shownCount > 0 ? ($startIdx + $shownCount - 1) : 0;
+          $queryBase     = $_GET;
+        ?>
+        <div class="px-6 py-3.5 border-t border-slate-200/80 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+          <span>
+            <?php if ($shownCount > 0): ?>
+              Showing <?= $startIdx ?>-<?= $endIdx ?> of <?= $totalFiltered ?> requests
+            <?php else: ?>
+              Showing 0 of 0 requests
+            <?php endif; ?>
+          </span>
+
+          <?php if ($totalPages > 1): ?>
+            <div class="flex items-center gap-1">
+              <?php
+                $prevQuery = http_build_query(array_merge($queryBase, ['page' => max(1, $currentPage - 1)]));
+                $nextQuery = http_build_query(array_merge($queryBase, ['page' => min($totalPages, $currentPage + 1)]));
+              ?>
+              <a href="<?= BASE_URL ?>/manager/tickets?<?= htmlspecialchars($prevQuery) ?>"
+                 class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition <?= $currentPage <= 1 ? 'pointer-events-none opacity-40' : '' ?>">
+                &lsaquo;
+              </a>
+              <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+                <?php $pQuery = http_build_query(array_merge($queryBase, ['page' => $p])); ?>
+                <a href="<?= BASE_URL ?>/manager/tickets?<?= htmlspecialchars($pQuery) ?>"
+                   class="px-2.5 py-1 rounded-lg border text-xs font-semibold transition <?= $p === $currentPage ? 'bg-[#0B2A5B] text-white border-[#0B2A5B]' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100' ?>">
+                  <?= $p ?>
+                </a>
+              <?php endfor; ?>
+              <a href="<?= BASE_URL ?>/manager/tickets?<?= htmlspecialchars($nextQuery) ?>"
+                 class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 transition <?= $currentPage >= $totalPages ? 'pointer-events-none opacity-40' : '' ?>">
+                &rsaquo;
+              </a>
+            </div>
+          <?php endif; ?>
         </div>
       </div>
 
