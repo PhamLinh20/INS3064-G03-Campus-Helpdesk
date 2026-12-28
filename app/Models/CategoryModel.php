@@ -207,6 +207,18 @@ class CategoryModel {
         $stmt->execute([$id]);
     }
 
+    public function ticketCount(int $categoryId): int {
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM tickets WHERE category_id = ?");
+        $stmt->execute([$categoryId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function assetCount(int $categoryId): int {
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM assets WHERE category_id = ?");
+        $stmt->execute([$categoryId]);
+        return (int) $stmt->fetchColumn();
+    }
+
     /** Xóa hẳn danh mục; CSDL sẽ chặn nếu đã có phiếu hoặc thiết bị dùng danh mục này. */
     public function delete(int $categoryId): void {
         $stmt = $this->db->prepare("DELETE FROM ticket_categories WHERE category_id = ?");
