@@ -20,19 +20,19 @@ $filter_status   = $filter_status ?? '';
 $filter_deadline = $filter_deadline ?? '';
 
 $priorityMap = [
-    'Critical' => ['label' => 'Critical (P1)', 'cls' => 'bg-rose-50 text-rose-600 border-rose-200',     'dot' => 'bg-rose-500'],
-    'High'     => ['label' => 'High (P2)',     'cls' => 'bg-blue-50 text-blue-600 border-blue-200',     'dot' => 'bg-blue-500'],
-    'Medium'   => ['label' => 'Medium (P3)',   'cls' => 'bg-amber-50 text-amber-600 border-amber-200',  'dot' => 'bg-amber-500'],
-    'Low'      => ['label' => 'Low (P4)',      'cls' => 'bg-slate-100 text-slate-600 border-slate-200', 'dot' => 'bg-slate-400'],
+    'Critical' => ['label' => 'Critical', 'cls' => 'bg-rose-50 text-rose-600',   'dot' => 'bg-rose-500'],
+    'High'     => ['label' => 'High',     'cls' => 'bg-blue-50 text-blue-600',   'dot' => 'bg-blue-500'],
+    'Medium'   => ['label' => 'Medium',   'cls' => 'bg-amber-50 text-amber-600', 'dot' => 'bg-amber-500'],
+    'Low'      => ['label' => 'Low',      'cls' => 'bg-slate-100 text-slate-600','dot' => 'bg-slate-400'],
 ];
 
 $statusMap = [
-    'Pending'     => 'bg-slate-100 text-slate-700 border-slate-200',
-    'Assigned'    => 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    'Received'    => 'bg-sky-50 text-sky-700 border-sky-200',
-    'In_Progress' => 'bg-blue-50 text-blue-700 border-blue-200',
-    'Completed'   => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    'Closed'      => 'bg-rose-50 text-rose-700 border-rose-200',
+    'Pending'     => 'bg-slate-100 text-slate-700',
+    'Assigned'    => 'bg-indigo-50 text-indigo-700',
+    'Received'    => 'bg-sky-50 text-sky-700',
+    'In_Progress' => 'bg-blue-50 text-blue-700',
+    'Completed'   => 'bg-emerald-50 text-emerald-700',
+    'Closed'      => 'bg-rose-50 text-rose-700',
 ];
 ?>
 
@@ -170,37 +170,32 @@ $statusMap = [
                     $isOverdue = (!empty($t['sla_deadline']) && strtotime($t['sla_deadline']) < time() && !in_array($t['status'], ['Completed', 'Closed'], true));
                     $jsonTicket = htmlspecialchars(json_encode($t, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                   ?>
-                  <tr class="hover:bg-slate-50/70 transition align-top">
+                  <tr class="hover:bg-slate-50/80 transition align-middle">
                     <!-- Ticket ID -->
-                    <td class="py-4 px-5 font-mono font-bold text-[#1E4FA3] whitespace-nowrap">
+                    <td class="py-4 px-5 font-mono text-xs font-bold text-[#1E4FA3] whitespace-nowrap">
                       #<?= htmlspecialchars($t['ticket_code']) ?>
                     </td>
 
-                    <!-- Equipment / Title + Tags -->
-                    <td class="py-4 px-5 max-w-[320px]">
-                      <div class="font-semibold text-slate-900 leading-snug"><?= htmlspecialchars($t['title']) ?></div>
-                      <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                        <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80">
-                          <?= htmlspecialchars($t['category_name']) ?>
-                        </span>
-                        <?php if (!empty($t['asset_name'])): ?>
-                          <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200/80">
-                            <?= htmlspecialchars($t['asset_name']) ?>
-                          </span>
-                        <?php endif; ?>
+                    <!-- Equipment / Title + Clean Subtitle -->
+                    <td class="py-4 px-5 max-w-[300px]">
+                      <div class="font-semibold text-slate-900 truncate" title="<?= htmlspecialchars($t['title']) ?>">
+                        <?= htmlspecialchars($t['title']) ?>
+                      </div>
+                      <div class="text-xs text-slate-500 mt-0.5 truncate">
+                        <?= htmlspecialchars($t['category_name']) ?><?= !empty($t['asset_name']) ? ' &middot; ' . htmlspecialchars($t['asset_name']) : '' ?>
                       </div>
                     </td>
 
                     <?php if ($active_tab === 'pending'): ?>
                       <!-- Classroom -->
                       <td class="py-4 px-5 whitespace-nowrap">
-                        <div class="font-semibold text-slate-800">Room <?= htmlspecialchars($t['room_number']) ?></div>
-                        <div class="text-xs text-slate-500"><?= htmlspecialchars($t['building']) ?> &bull; Floor <?= (int) $t['floor'] ?></div>
+                        <div class="font-medium text-slate-800">Room <?= htmlspecialchars($t['room_number']) ?></div>
+                        <div class="text-xs text-slate-400"><?= htmlspecialchars($t['building']) ?> &middot; Floor <?= (int) $t['floor'] ?></div>
                       </td>
 
                       <!-- Priority -->
                       <td class="py-4 px-5 whitespace-nowrap">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border <?= $pInfo['cls'] ?>">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold <?= $pInfo['cls'] ?>">
                           <span class="w-1.5 h-1.5 rounded-full <?= $pInfo['dot'] ?>"></span>
                           <?= $pInfo['label'] ?>
                         </span>
@@ -208,21 +203,21 @@ $statusMap = [
 
                       <!-- Reported Day -->
                       <td class="py-4 px-5 whitespace-nowrap">
-                        <div class="font-semibold text-slate-800"><?= date('d M Y', strtotime($t['created_at'])) ?></div>
-                        <div class="text-xs text-slate-500"><?= date('H:i', strtotime($t['created_at'])) ?></div>
+                        <div class="text-sm text-slate-700"><?= date('d M Y', strtotime($t['created_at'])) ?></div>
+                        <div class="text-xs text-slate-400"><?= date('H:i', strtotime($t['created_at'])) ?></div>
                       </td>
 
                       <!-- Actions: Approve & Reject -->
                       <td class="py-4 px-5 text-right whitespace-nowrap">
-                        <div class="inline-flex items-center gap-2">
+                        <div class="inline-flex items-center gap-1.5">
                           <button type="button" onclick="openApproveModal(<?= $jsonTicket ?>, 'pending')"
-                                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#168A00] hover:bg-[#127000] text-white text-xs font-semibold transition cursor-pointer shadow-xs">
-                            <span class="material-symbols-outlined text-[15px]">check_circle</span>
+                                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[15px]">check</span>
                             <span>Approve</span>
                           </button>
                           <button type="button" onclick="openRejectModal(<?= $jsonTicket ?>)"
-                                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#B80000] hover:bg-[#960000] text-white text-xs font-semibold transition cursor-pointer shadow-xs">
-                            <span class="material-symbols-outlined text-[15px]">cancel</span>
+                                  class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[15px]">close</span>
                             <span>Reject</span>
                           </button>
                         </div>
@@ -231,7 +226,7 @@ $statusMap = [
                     <?php elseif ($active_tab === 'active'): ?>
                       <!-- Priority -->
                       <td class="py-4 px-5 whitespace-nowrap">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border <?= $pInfo['cls'] ?>">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold <?= $pInfo['cls'] ?>">
                           <span class="w-1.5 h-1.5 rounded-full <?= $pInfo['dot'] ?>"></span>
                           <?= $pInfo['label'] ?>
                         </span>
@@ -239,22 +234,22 @@ $statusMap = [
 
                       <!-- Assigned Technician -->
                       <td class="py-4 px-5 whitespace-nowrap">
-                        <div class="font-semibold text-slate-800"><?= htmlspecialchars($t['technician_name'] ?? 'Unassigned') ?></div>
-                        <div class="text-xs text-slate-500"><?= htmlspecialchars($t['technician_dept'] ?? $t['department_name']) ?></div>
+                        <div class="font-medium text-slate-800"><?= htmlspecialchars($t['technician_name'] ?? 'Unassigned') ?></div>
+                        <div class="text-xs text-slate-400"><?= htmlspecialchars($t['technician_dept'] ?? $t['department_name']) ?></div>
                       </td>
 
                       <!-- Deadline Badge -->
                       <td class="py-4 px-5 whitespace-nowrap">
                         <?php if ($isOverdue): ?>
-                          <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-[#B80000] text-white" title="SLA: <?= htmlspecialchars($t['sla_deadline']) ?>">Overdue</span>
+                          <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700" title="SLA: <?= htmlspecialchars($t['sla_deadline']) ?>">Overdue</span>
                         <?php else: ?>
-                          <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold bg-[#16A300] text-white" title="SLA: <?= htmlspecialchars($t['sla_deadline'] ?? 'N/A') ?>">On time</span>
+                          <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700" title="SLA: <?= htmlspecialchars($t['sla_deadline'] ?? 'N/A') ?>">On time</span>
                         <?php endif; ?>
                       </td>
 
                       <!-- Status -->
                       <td class="py-4 px-5 whitespace-nowrap">
-                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold border <?= $stCls ?>">
+                        <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold <?= $stCls ?>">
                           <?= htmlspecialchars(str_replace('_', ' ', $t['status'])) ?>
                         </span>
                       </td>
@@ -262,20 +257,20 @@ $statusMap = [
                       <!-- Assigned Day -->
                       <td class="py-4 px-5 whitespace-nowrap">
                         <?php $aDate = $t['assigned_at'] ?? $t['updated_at']; ?>
-                        <div class="font-semibold text-slate-800"><?= date('d M Y', strtotime($aDate)) ?></div>
-                        <div class="text-xs text-slate-500"><?= date('H:i', strtotime($aDate)) ?></div>
+                        <div class="text-sm text-slate-700"><?= date('d M Y', strtotime($aDate)) ?></div>
+                        <div class="text-xs text-slate-400"><?= date('H:i', strtotime($aDate)) ?></div>
                       </td>
 
                       <!-- Actions: View & Reassign -->
                       <td class="py-4 px-5 text-right whitespace-nowrap">
-                        <div class="inline-flex items-center gap-1.5">
+                        <div class="inline-flex items-center gap-1">
                           <button type="button" onclick="openDetailModal(<?= $jsonTicket ?>)" title="View Details"
-                                  class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 inline-flex items-center justify-center cursor-pointer">
+                                  class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center cursor-pointer transition">
                             <span class="material-symbols-outlined text-[18px]">visibility</span>
                           </button>
                           <?php if (!in_array($t['status'], ['Completed', 'Closed'], true)): ?>
                             <button type="button" onclick="openApproveModal(<?= $jsonTicket ?>, 'active')" title="Reassign / Extend SLA"
-                                    class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 inline-flex items-center justify-center cursor-pointer">
+                                    class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center cursor-pointer transition">
                               <span class="material-symbols-outlined text-[18px]">swap_horiz</span>
                             </button>
                           <?php endif; ?>
@@ -285,24 +280,24 @@ $statusMap = [
                     <?php else: ?>
                       <!-- Rejected Tab -->
                       <td class="py-4 px-5 whitespace-nowrap">
-                        <div class="font-semibold text-slate-800">Room <?= htmlspecialchars($t['room_number']) ?></div>
-                        <div class="text-xs text-slate-500"><?= htmlspecialchars($t['building']) ?> &bull; Floor <?= (int) $t['floor'] ?></div>
+                        <div class="font-medium text-slate-800">Room <?= htmlspecialchars($t['room_number']) ?></div>
+                        <div class="text-xs text-slate-400"><?= htmlspecialchars($t['building']) ?> &middot; Floor <?= (int) $t['floor'] ?></div>
                       </td>
 
                       <td class="py-4 px-5 whitespace-nowrap">
-                        <div class="font-semibold text-slate-800"><?= htmlspecialchars($t['creator_name']) ?></div>
-                        <div class="text-xs text-slate-500"><?= htmlspecialchars($t['creator_role']) ?></div>
+                        <div class="font-medium text-slate-800"><?= htmlspecialchars($t['creator_name']) ?></div>
+                        <div class="text-xs text-slate-400"><?= htmlspecialchars($t['creator_role']) ?></div>
                       </td>
 
                       <td class="py-4 px-5 whitespace-nowrap">
                         <?php $rDate = $t['closed_at'] ?? $t['updated_at']; ?>
-                        <div class="font-semibold text-slate-800"><?= date('d M Y', strtotime($rDate)) ?></div>
-                        <div class="text-xs text-slate-500"><?= date('H:i', strtotime($rDate)) ?></div>
+                        <div class="text-sm text-slate-700"><?= date('d M Y', strtotime($rDate)) ?></div>
+                        <div class="text-xs text-slate-400"><?= date('H:i', strtotime($rDate)) ?></div>
                       </td>
 
                       <td class="py-4 px-5 text-right whitespace-nowrap">
                         <button type="button" onclick="openDetailModal(<?= $jsonTicket ?>)" title="View Details"
-                                class="px-3.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 inline-flex items-center justify-center cursor-pointer">
+                                class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 inline-flex items-center justify-center cursor-pointer transition">
                           <span class="material-symbols-outlined text-[18px]">visibility</span>
                         </button>
                       </td>
