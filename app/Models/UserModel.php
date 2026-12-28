@@ -159,4 +159,47 @@ class UserModel {
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
     }
+
+    /**
+     * Kiểm tra KTV có phiếu đang xử lý (Assigned, Received, In_Progress) hay không (FR-M05).
+     */
+    public function hasActiveTechnicianTickets(int $userId): bool {
+        $sql = "SELECT ta.assignment_id
+                FROM ticket_assignments ta
+                INNER JOIN tickets t ON t.ticket_id = ta.ticket_id
+                WHERE ta.technician_id = ?
+                  AND ta.is_current = 1
+                  AND t.status IN ('Assigned', 'Received', 'In_Progress')
+                LIMIT 1";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([$userId]);
+        return (bool) $stmt->fetch();
+    }
+
+    /**
+     * Kiểm tra tài khoản đã phát sinh dữ liệu lịch sử (phiếu, phân công, bình luận, log, khảo sát) chưa.
+     */
+    public function hasReferences(int $userId): bool {
+        $checks = [
+            "SELECT ticket_id FROM tickets WHERE creator_id = ? LIMIT 1",
+            "SELECT assignment_id FROM ticket_assignments WHERE technician_id = ? OR assigned_by = ? LIMIT 1",
+            "SELECT comment_id FROM ticket_comments WHERE user_id = ? LIMIT 1",
+            "SELECT log_id FROM ticket_status_logs WHERE changed_by = ? LIMIT 1",
+            "SELECT survey_id FROM satisfaction_surveys WHERE user_id = ? LIMIT 1",
+        ];
+        foreach ($checks as $sql) {
+            $stmt = $this->db->prepare($sql);
+            $params = substr_count($sql, '?') === 2 ? [$userId, $userId] : [$userId];
+            $stmt->execute($params);
+            if ($stmt->fetch()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function delete(int $userId): void {
+        $stmt = $this->db->prepare("DELETE FROM users WHERE user_id = ?");
+        $stmt->execute([$userId]);
+    }
 }
