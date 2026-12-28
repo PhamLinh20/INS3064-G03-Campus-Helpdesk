@@ -20,22 +20,17 @@ $userName = $_SESSION['full_name'] ?? ($user_name ?? 'Tran Minh Quan');
 $userCode = $_SESSION['user_code'] ?? ($user_code ?? 'MGR001');
 $userRole = $_SESSION['role'] ?? ($role ?? 'Manager');
 
-// Tạo ký tự viết tắt (Initials) cho Avatar (Tran Minh Quan -> TMQ)
-$userInitials = 'TMQ';
+// Generate 2-letter initials for Avatar (e.g., Tran Minh Quan -> TQ)
+$userInitials = 'MG';
 if (!empty($userName)) {
     $nameParts = preg_split('/\s+/', trim($userName));
-    if (count($nameParts) >= 3) {
-        $userInitials = mb_strtoupper(mb_substr($nameParts[0], 0, 1) . mb_substr($nameParts[1], 0, 1) . mb_substr(end($nameParts), 0, 1));
-    } else {
-        $userInitials = '';
-        foreach ($nameParts as $part) {
-            if (!empty($part)) {
-                $userInitials .= mb_strtoupper(mb_substr($part, 0, 1));
-            }
-        }
+    if (count($nameParts) >= 2) {
+        $userInitials = mb_strtoupper(mb_substr($nameParts[0], 0, 1) . mb_substr(end($nameParts), 0, 1));
+    } elseif (!empty($nameParts[0])) {
+        $userInitials = mb_strtoupper(mb_substr($nameParts[0], 0, 2));
     }
 }
-if (empty($userInitials)) $userInitials = 'TTM';
+if (empty($userInitials)) $userInitials = 'MG';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -219,12 +214,12 @@ if (empty($userInitials)) $userInitials = 'TTM';
     <!-- Avatar with Dropdown Trigger & Chevron Indicator -->
     <div class="relative pl-space-sm" id="mgr-user-menu-container">
       <button id="mgr-user-menu-btn" type="button" class="flex items-center gap-2 py-1 px-1.5 rounded-xl hover:bg-surface-container-low transition-colors cursor-pointer focus:outline-none select-none">
-        <div class="w-8 h-8 rounded-full bg-secondary-fixed text-primary font-semibold text-[12px] flex items-center justify-center shrink-0">
+        <div class="w-9 h-9 rounded-full bg-secondary-fixed text-primary font-bold text-[12px] tracking-wide flex items-center justify-center shrink-0">
           <?= htmlspecialchars($userInitials) ?>
         </div>
         <div class="hidden xl:flex flex-col text-left leading-tight">
           <span class="text-[13px] text-on-surface font-semibold leading-tight"><?= htmlspecialchars($userName) ?></span>
-          <span class="text-[11px] text-on-surface-variant leading-tight"><?= htmlspecialchars($userCode) ?> &middot; <?= htmlspecialchars($userRole) ?></span>
+          <span class="text-[11px] text-on-surface-variant leading-tight"><?= htmlspecialchars($userRole) ?></span>
         </div>
         <!-- Dấu click dropdown cạnh avatar -->
         <span id="mgr-user-chevron" class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform duration-200">expand_more</span>
