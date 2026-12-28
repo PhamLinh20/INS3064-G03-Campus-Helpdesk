@@ -2,7 +2,7 @@
 /**
  * ==============================================================================
  * VIEW: Manager - Tickets & Assignment
- * Khớp giao diện 3 tab (Pending / Active / Rejected) + Modal Approve & Reject
+ * Matches 3-tab UI (Pending / Active / Rejected) + Approve & Reject modals
  * ==============================================================================
  */
 require_once APPROOT . '/app/Views/layouts/manager/header.php';
@@ -319,7 +319,7 @@ $statusMap = [
   </main>
 </div>
 
-<!-- MODAL 1: Approve & Assign (Khớp Approve.png) -->
+<!-- MODAL 1: Approve & Assign -->
 <div id="approve-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-7 relative">
     <h2 id="approve-modal-title" class="text-2xl font-extrabold text-[#0B2A5B]">Approve &amp; Assign</h2>
@@ -389,7 +389,7 @@ $statusMap = [
   </div>
 </div>
 
-<!-- MODAL 2: Reject Report (Khớp Reject.png) -->
+<!-- MODAL 2: Reject Report -->
 <div id="reject-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-7 relative">
     <h2 class="text-2xl font-extrabold text-[#0B2A5B]">Reject Report</h2>

@@ -2,7 +2,7 @@
 /**
  * ==============================================================================
  * MODEL: TicketModel
- * Quản lý điều phối Ticket (Pending, Active, Rejected), phân công KTV & SLA
+ * Manages ticket dispatching (Pending, Active, Rejected), technician assignment & SLA
  * ==============================================================================
  */
 require_once APPROOT . '/app/Core/Database.php';
@@ -15,7 +15,7 @@ class TicketModel {
     }
 
     /**
-     * Đếm số lượng ticket cho 3 tab: Pending, Active, Rejected
+     * Count tickets for the 3 tabs: Pending, Active, Rejected
      */
     public function getTabCounts(): array {
         $counts = ['pending' => 0, 'active' => 0, 'rejected' => 0];
@@ -43,7 +43,7 @@ class TicketModel {
     }
 
     /**
-     * Lấy danh sách tickets theo tab (pending | active | rejected) kèm bộ lọc
+     * Get tickets by tab (pending | active | rejected) with optional filters
      */
     public function getTicketsByTab(
         string $tab = 'pending',
@@ -125,7 +125,7 @@ class TicketModel {
     }
 
     /**
-     * Lấy danh sách KTV đang hoạt động kèm số lượng việc hiện tại & phòng ban
+     * Get active technicians with their current active task count and department
      */
     public function getActiveTechnicians(): array {
         $sql = "SELECT u.user_id, u.full_name, u.department_id, d.department_name,
@@ -143,14 +143,14 @@ class TicketModel {
     }
 
     /**
-     * Lấy danh sách tòa nhà để đổ bộ lọc Building / Area
+     * Get distinct active buildings for the Building / Area filter
      */
     public function getBuildings(): array {
         return $this->db->query("SELECT DISTINCT building FROM classrooms WHERE is_active = 1 ORDER BY building")->fetchAll(PDO::FETCH_COLUMN);
     }
 
     /**
-     * Lấy chi tiết 1 ticket theo ID
+     * Find a single ticket by ID
      */
     public function findById(int $ticketId): ?array {
         $stmt = $this->db->prepare(
@@ -165,22 +165,22 @@ class TicketModel {
     }
 
     /**
-     * Duyệt & Phân công KTV (hoặc Điều chuyển KTV / Gia hạn SLA)
+     * Approve & assign a technician (or reassign / extend SLA deadline)
      */
     public function approveAndAssign(int $ticketId, int $technicianId, int $managerId, string $slaDeadline, string $note = ''): bool {
         try {
             $this->db->beginTransaction();
 
-            // Lấy trạng thái cũ
+            // Fetch previous status
             $oldStatus = $this->db->prepare("SELECT status FROM tickets WHERE ticket_id = :id");
             $oldStatus->execute([':id' => $ticketId]);
             $prev = $oldStatus->fetchColumn() ?: 'Pending';
 
-            // Đánh dấu các phân công cũ (nếu có) không còn là hiện tại
+            // Mark any existing current assignment as inactive
             $clear = $this->db->prepare("UPDATE ticket_assignments SET is_current = 0 WHERE ticket_id = :id AND is_current = 1");
             $clear->execute([':id' => $ticketId]);
 
-            // Tạo phân công mới
+            // Insert new assignment record
             $ins = $this->db->prepare(
                 "INSERT INTO ticket_assignments (ticket_id, technician_id, assigned_by, sla_deadline, assignment_status, assignment_note, is_current)
                  VALUES (:ticket_id, :tech_id, :mgr_id, :deadline, 'Assigned', :note, 1)"
@@ -193,12 +193,12 @@ class TicketModel {
                 ':note'      => $note !== '' ? $note : null,
             ]);
 
-            // Cập nhật trạng thái ticket sang Assigned (nếu đang Pending hoặc đã bị Reject)
+            // Update ticket status to Assigned (preserve In_Progress if reassigning mid-work)
             $newStatus = ($prev === 'In_Progress') ? 'In_Progress' : 'Assigned';
             $upd = $this->db->prepare("UPDATE tickets SET status = :st WHERE ticket_id = :id");
             $upd->execute([':st' => $newStatus, ':id' => $ticketId]);
 
-            // Ghi log trạng thái
+            // Record status transition log
             $log = $this->db->prepare(
                 "INSERT INTO ticket_status_logs (ticket_id, changed_by, old_status, new_status, notes)
                  VALUES (:ticket_id, :changed_by, :old_st, :new_st, :note)"
@@ -222,7 +222,7 @@ class TicketModel {
     }
 
     /**
-     * Từ chối ticket (Reject Report) kèm lý do bắt buộc
+     * Reject a ticket with a mandatory reason
      */
     public function rejectTicket(int $ticketId, int $managerId, string $reason): bool {
         try {
@@ -232,7 +232,7 @@ class TicketModel {
             $oldStatus->execute([':id' => $ticketId]);
             $prev = $oldStatus->fetchColumn() ?: 'Pending';
 
-            // Đóng ticket và ghi dấu lý do từ chối trong ticket_status_logs
+            // Close ticket and log rejection reason in ticket_status_logs
             $upd = $this->db->prepare("UPDATE tickets SET status = 'Closed', closed_at = NOW() WHERE ticket_id = :id");
             $upd->execute([':id' => $ticketId]);
 

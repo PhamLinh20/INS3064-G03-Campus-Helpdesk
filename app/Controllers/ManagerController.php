@@ -5,13 +5,13 @@ class ManagerController extends Controller {
     private $dashboardModel;
 
     public function __construct() {
-        // Chỉ cho phép Manager truy cập
+        // Allow Manager role only
         AuthMiddleware::requireRole(['Manager']);
         $this->dashboardModel = $this->model('DashboardModel');
     }
 
     public function dashboard(): void {
-        // Dữ liệu mặc định đồng bộ từ CSDL mẫu
+        // Default fallback metrics synchronized with seed database
         $totalTickets = 6;
         $slaRate      = 98.4;
         $csatScore    = 5.0;
@@ -59,7 +59,7 @@ class ManagerController extends Controller {
                 $departmentsList = $dbDepts;
             }
         } catch (Throwable $t) {
-            // Sử dụng dữ liệu fallback nếu chưa kết nối được MySQL
+            // Use fallback data if MySQL connection is unavailable
         }
 
         $data = [
@@ -81,7 +81,7 @@ class ManagerController extends Controller {
     }
 
     /**
-     * Trang 1: Tickets & Assignment (Pending / Active / Rejected)
+     * Page 1: Tickets & Assignment (Pending / Active / Rejected)
      * URL: /manager/tickets
      */
     public function tickets(): void {
@@ -127,7 +127,7 @@ class ManagerController extends Controller {
     }
 
     /**
-     * Duyệt & Gán KTV (hoặc Điều chuyển KTV / Gia hạn SLA)
+     * Approve & assign a technician (or reassign / extend SLA deadline)
      * URL: /manager/approveTicket
      */
     public function approveTicket(): void {
@@ -167,7 +167,7 @@ class ManagerController extends Controller {
 
         $ok = $ticketModel->approveAndAssign($ticketId, $technicianId, (int) $_SESSION['user_id'], $slaDeadline, $note);
         if ($ok) {
-            // Gửi thông báo cho KTV và người báo hỏng (FR-M02)
+            // Send notifications to assigned technician and ticket creator (FR-M02)
             $notifModel = $this->model('NotificationModel');
             $code = $ticket['ticket_code'];
             $notifModel->create($technicianId, "New Task Assigned: {$code}", "Bạn vừa được phân công xử lý sự cố \"{$ticket['title']}\". Hạn SLA: {$slaDeadline}.", 'Assignment', '/technician/tasks');
@@ -183,7 +183,7 @@ class ManagerController extends Controller {
     }
 
     /**
-     * Từ chối phiếu báo hỏng (Reject Report)
+     * Reject a maintenance report
      * URL: /manager/rejectTicket
      */
     public function rejectTicket(): void {
