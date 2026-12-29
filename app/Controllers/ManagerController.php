@@ -26,6 +26,11 @@ class ManagerController extends Controller {
         exit;
     }
 
+    public function departments(): void {
+        header('Location: ' . BASE_URL . '/master/departments');
+        exit;
+    }
+
     public function users(): void {
         header('Location: ' . BASE_URL . '/master/users');
         exit;
