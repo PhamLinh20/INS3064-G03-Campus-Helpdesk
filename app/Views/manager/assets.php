@@ -59,54 +59,67 @@ $statusLabels = [
         </div>
       <?php endif; ?>
 
-      <!-- 3 Compact Summary KPI Cards (Matches All assets.png) -->
+      <!-- 3 Enhanced Summary KPI Cards (with corner accents & health bar) -->
+      <?php
+        $activeAssetPct = $stats['total_assets'] > 0
+            ? (int) round((($stats['active_assets'] ?? 0) / $stats['total_assets']) * 100)
+            : 0;
+      ?>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div class="flex items-center justify-between">
+        <div class="relative overflow-hidden bg-white rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-[#0B2A5B] shadow-xs flex flex-col justify-between">
+          <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-blue-50/90 pointer-events-none"></div>
+          <div class="relative flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Classrooms</span>
-            <div class="w-8 h-8 rounded-lg bg-blue-50 text-[#1E4FA3] flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">meeting_room</span>
+            <div class="w-9 h-9 rounded-xl bg-blue-100/80 text-[#0B2A5B] flex items-center justify-center">
+              <span class="material-symbols-outlined text-[19px]">meeting_room</span>
             </div>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-[#0B2A5B]"><?= (int) $stats['total_rooms'] ?></span>
-            <span class="text-xs text-slate-500">Rooms</span>
+          <div class="relative mt-2.5 flex items-baseline gap-2">
+            <span class="text-3xl font-bold text-[#0B2A5B]"><?= (int) $stats['total_rooms'] ?></span>
+            <span class="text-xs font-medium text-slate-500">Rooms</span>
           </div>
-          <div class="mt-2 flex items-center gap-3 text-[11px]">
-            <span class="px-2 py-0.5 rounded-full bg-blue-50 text-[#0B2A5B] font-semibold">&bull; <?= (int) $stats['active_rooms'] ?> Active</span>
+          <div class="relative mt-2.5 flex items-center gap-3 text-[11px]">
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0B2A5B] font-semibold">&bull; <?= (int) $stats['active_rooms'] ?> Active</span>
             <span class="text-slate-500">&bull; <?= (int) $stats['inactive_rooms'] ?> Inactive</span>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div class="flex items-center justify-between">
+        <div class="relative overflow-hidden bg-white rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-indigo-600 shadow-xs flex flex-col justify-between">
+          <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-indigo-50/90 pointer-events-none"></div>
+          <div class="relative flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Assigned Equipment</span>
-            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">devices</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-100/80 text-indigo-700 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[19px]">devices</span>
             </div>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-[#0B2A5B]"><?= (int) $stats['total_assets'] ?></span>
-            <span class="text-xs text-slate-500">Assets</span>
+          <div class="relative mt-2.5 flex items-baseline gap-2">
+            <span class="text-3xl font-bold text-[#0B2A5B]"><?= (int) $stats['total_assets'] ?></span>
+            <span class="text-xs font-medium text-slate-500">Assets (<?= $activeAssetPct ?>% healthy)</span>
           </div>
-          <div class="mt-2 flex items-center gap-3 text-[11px]">
-            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">&bull; <?= (int) ($stats['active_assets'] ?? 0) ?> Active</span>
-            <span class="text-rose-600 font-medium">&bull; <?= (int) ($stats['faulty_assets'] ?? 0) ?> Faulty / Repair</span>
+          <div class="relative mt-2.5">
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width: <?= $activeAssetPct ?>%;"></div>
+            </div>
+            <div class="mt-1.5 flex items-center gap-3 text-[11px]">
+              <span class="text-emerald-700 font-semibold">&bull; <?= (int) ($stats['active_assets'] ?? 0) ?> Active</span>
+              <span class="text-rose-600 font-medium">&bull; <?= (int) ($stats['faulty_assets'] ?? 0) ?> Faulty / Repair</span>
+            </div>
           </div>
         </div>
 
-        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div class="flex items-center justify-between">
+        <div class="relative overflow-hidden bg-white rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-rose-500 shadow-xs flex flex-col justify-between">
+          <div class="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-rose-50/90 pointer-events-none"></div>
+          <div class="relative flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Open Incidents</span>
-            <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">warning</span>
+            <div class="w-9 h-9 rounded-xl bg-rose-100/80 text-rose-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[19px]">warning</span>
             </div>
           </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-rose-600"><?= (int) $stats['open_incidents'] ?></span>
-            <span class="text-xs text-slate-500">Tickets in progress</span>
+          <div class="relative mt-2.5 flex items-baseline gap-2">
+            <span class="text-3xl font-bold text-rose-600"><?= (int) $stats['open_incidents'] ?></span>
+            <span class="text-xs font-medium text-slate-500">Tickets in progress</span>
           </div>
-          <div class="mt-2 text-[11px] text-slate-500">
+          <div class="relative mt-2.5 text-[11px] text-slate-500">
             Across <span class="font-semibold text-slate-700"><?= (int) ($stats['affected_rooms'] ?? 0) ?></span> affected room(s)
           </div>
         </div>
@@ -306,9 +319,9 @@ $statusLabels = [
   </div>
 </div>
 
-<!-- Asset Detail Modal -->
+<!-- Asset Detail & Maintenance History Modal -->
 <div id="asset-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-md overflow-hidden">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-lg overflow-hidden">
     <div class="px-6 py-4 bg-[#0B2A5B] text-white flex items-center justify-between">
       <div>
         <h2 id="ad-name" class="text-base font-bold"></h2>
@@ -318,12 +331,19 @@ $statusLabels = [
         <span class="material-symbols-outlined text-[20px]">close</span>
       </button>
     </div>
-    <div class="p-6 space-y-3 text-sm text-slate-700">
-      <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-400">Type / Category</span><span id="ad-cat" class="font-medium text-slate-800"></span></div>
-      <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-400">Location</span><span id="ad-room" class="font-medium text-slate-800"></span></div>
-      <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-400">Status</span><span id="ad-status" class="font-semibold"></span></div>
-      <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-400">Total Failures</span><span id="ad-total" class="font-semibold text-slate-900"></span></div>
-      <div class="flex justify-between py-1.5"><span class="text-slate-400">Failures (Last 3 Months)</span><span id="ad-3m" class="font-semibold text-slate-900"></span></div>
+    <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+      <div class="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+        <div><span class="text-slate-400 block">Location</span><span id="ad-room" class="font-medium text-slate-800"></span></div>
+        <div><span class="text-slate-400 block">Type / Category</span><span id="ad-cat" class="font-medium text-slate-800"></span></div>
+        <div><span class="text-slate-400 block">Status</span><span id="ad-status" class="font-semibold text-slate-800"></span></div>
+        <div><span class="text-slate-400 block">Failures (Total / 3M)</span><span class="font-semibold text-slate-800"><span id="ad-total"></span> / <span id="ad-3m"></span></span></div>
+      </div>
+
+      <!-- Maintenance History (Loaded via AJAX) -->
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Maintenance History</div>
+        <div id="ad-history-list" class="space-y-2 text-xs text-slate-600"></div>
+      </div>
     </div>
     <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
       <button type="button" onclick="document.getElementById('asset-detail-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-[#0B2A5B] text-white text-xs font-semibold cursor-pointer">Close</button>
@@ -341,7 +361,34 @@ $statusLabels = [
     document.getElementById('ad-status').textContent = stMap[asset.status] || asset.status;
     document.getElementById('ad-total').textContent = asset.total_failures ?? 0;
     document.getElementById('ad-3m').textContent = asset.failures_3m ?? 0;
+
+    const histBox = document.getElementById('ad-history-list');
+    histBox.innerHTML = '<div class="py-4 text-center text-slate-400">Loading history...</div>';
     document.getElementById('asset-detail-modal').classList.remove('hidden');
+
+    fetch('<?= BASE_URL ?>/manager/assetHistory/' + asset.asset_id)
+      .then(r => r.json())
+      .then(rows => {
+        if (!rows || rows.length === 0) {
+          histBox.innerHTML = '<div class="py-4 text-center text-slate-400 bg-slate-50 rounded-xl">No maintenance tickets recorded for this asset.</div>';
+          return;
+        }
+        histBox.innerHTML = rows.map(row => `
+          <div class="p-3 rounded-xl border border-slate-200/80 bg-white flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-800 truncate">${row.title}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">
+                <span class="font-mono font-semibold text-[#1E4FA3]">#${row.ticket_code}</span>
+                &middot; ${row.technician_name || 'Unassigned'} &middot; ${row.created_at}
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px] shrink-0">${(row.status || '').replace('_', ' ')}</span>
+          </div>
+        `).join('');
+      })
+      .catch(() => {
+        histBox.innerHTML = '<div class="py-3 text-center text-rose-500">Failed to load maintenance history.</div>';
+      });
   }
 
   function openAssetModal(asset = null) {

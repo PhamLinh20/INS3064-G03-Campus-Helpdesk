@@ -159,6 +159,23 @@ class AssetModel {
     }
 
     /**
+     * Get maintenance ticket history for a specific asset (FR-M06)
+     */
+    public function getMaintenanceHistory(int $assetId): array {
+        $sql = "SELECT t.ticket_code, t.title, t.status, t.priority, t.created_at,
+                       u_tech.full_name AS technician_name
+                FROM tickets t
+                LEFT JOIN ticket_assignments ta ON t.ticket_id = ta.ticket_id AND ta.is_current = 1
+                LEFT JOIN users u_tech ON ta.technician_id = u_tech.user_id
+                WHERE t.asset_id = :asset_id
+                ORDER BY t.created_at DESC
+                LIMIT 10";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':asset_id' => $assetId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
      * Active classrooms for dropdowns
      */
     public function getClassrooms(): array {

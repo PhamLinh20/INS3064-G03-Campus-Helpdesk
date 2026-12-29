@@ -448,4 +448,20 @@ class ManagerController extends Controller {
         header('Location: ' . BASE_URL . '/manager/assets');
         exit;
     }
+
+    /**
+     * AJAX JSON endpoint: return maintenance history for a specific asset
+     * URL: /manager/assetHistory/{id}
+     */
+    public function assetHistory($id = 0): void {
+        $assetId = (int) $id;
+        header('Content-Type: application/json; charset=utf-8');
+        if ($assetId <= 0) {
+            echo json_encode([]);
+            exit;
+        }
+        $assetModel = $this->model('AssetModel');
+        echo json_encode($assetModel->getMaintenanceHistory($assetId));
+        exit;
+    }
 }
