@@ -24,6 +24,7 @@ $stats = $stats ?? ['assets' => 0, 'open_tickets' => 0];
 $page_title = $page_title ?? 'Classrooms Management - Campus Helpdesk';
 $breadcrumb_current = $breadcrumb_current ?? 'Classrooms Management';
 $current_nav = $current_nav ?? 'classrooms';
+$csrf_token = $csrf_token ?? '';
 $flash = $flash ?? null;
 
 $e = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -203,23 +204,35 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
                              class="w-8 h-8 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container-high flex items-center justify-center">
                             <span class="material-symbols-outlined text-[18px]">visibility</span>
                           </a>
-                          <form method="post" action="<?= BASE_URL ?>/master/classrooms"
-                                data-confirm="<?= $isActive
-                                    ? 'Deactivate room ' . $e($row['room_number']) . '? It will no longer appear when users report an issue. Old tickets stay unchanged.'
-                                    : 'Reactivate room ' . $e($row['room_number']) . '?' ?>">
+                          <a href="<?= BASE_URL ?>/master/classroomEdit?id=<?= (int) $row['classroom_id'] ?>" title="Edit classroom"
+                             class="w-8 h-8 rounded-lg border border-outline-variant text-[#1d4ed8] hover:bg-surface-container-high flex items-center justify-center">
+                            <span class="material-symbols-outlined text-[18px]">edit</span>
+                          </a>
+                          <form method="post" action="<?= BASE_URL ?>/master/classrooms" class="js-confirm-form inline"
+                                data-confirm-title="<?= $isActive ? 'Deactivate Classroom' : 'Reactivate Classroom' ?>"
+                                data-confirm-msg="<?= $isActive
+                                    ? 'Deactivate room ' . $e($row['room_number']) . '? It will no longer appear when users report an issue.'
+                                    : 'Reactivate room ' . $e($row['room_number']) . '?' ?>"
+                                data-confirm-btn="<?= $isActive ? 'Deactivate' : 'Reactivate' ?>">
+                            <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
                             <input type="hidden" name="form_action" value="toggle">
                             <input type="hidden" name="record_id" value="<?= (int) $row['classroom_id'] ?>">
-                            <?php if ($isActive): ?>
-                              <button type="submit" title="Deactivate room"
-                                      class="w-8 h-8 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-[18px]">delete</span>
-                              </button>
-                            <?php else: ?>
-                              <button type="submit" title="Reactivate room"
-                                      class="w-8 h-8 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-[18px]">restore_from_trash</span>
-                              </button>
-                            <?php endif; ?>
+                            <button type="submit" title="<?= $isActive ? 'Deactivate room' : 'Reactivate room' ?>"
+                                    class="w-8 h-8 rounded-lg border <?= $isActive ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' ?> flex items-center justify-center">
+                              <span class="material-symbols-outlined text-[18px]"><?= $isActive ? 'toggle_on' : 'toggle_off' ?></span>
+                            </button>
+                          </form>
+                          <form method="post" action="<?= BASE_URL ?>/master/classrooms" class="js-confirm-form inline"
+                                data-confirm-title="Delete Classroom"
+                                data-confirm-msg="<?= $e('Delete room ' . $row['room_number'] . '? Rooms with assigned equipment or tickets cannot be deleted.') ?>"
+                                data-confirm-btn="Delete" data-confirm-danger="1">
+                            <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
+                            <input type="hidden" name="form_action" value="delete">
+                            <input type="hidden" name="record_id" value="<?= (int) $row['classroom_id'] ?>">
+                            <button type="submit" title="Delete room"
+                                    class="w-8 h-8 rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center">
+                              <span class="material-symbols-outlined text-[18px]">delete</span>
+                            </button>
                           </form>
                         </div>
                       </td>
@@ -312,10 +325,31 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
       });
     });
 
-    // Xác nhận trước khi ngừng / kích hoạt lại phòng
-    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+    // Hộp thoại xác nhận trước khi xóa / đổi trạng thái phòng
+    const confirmModal = document.getElementById('confirm-modal');
+    let pendingForm = null;
+    document.querySelectorAll('form.js-confirm-form').forEach(function (form) {
       form.addEventListener('submit', function (event) {
-        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+        event.preventDefault();
+        pendingForm = form;
+        document.getElementById('confirm-title').textContent = form.dataset.confirmTitle || 'Confirm Action';
+        document.getElementById('confirm-msg').textContent = form.dataset.confirmMsg || 'Are you sure?';
+        const okBtn = document.getElementById('confirm-ok');
+        okBtn.textContent = form.dataset.confirmBtn || 'Confirm';
+        okBtn.className = 'px-5 h-10 rounded-lg text-white text-[14px] font-medium '
+          + (form.dataset.confirmDanger === '1' ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-[#00225c]');
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      });
+    });
+    document.getElementById('confirm-ok').addEventListener('click', function () {
+      if (pendingForm) pendingForm.submit();
+    });
+    confirmModal.querySelectorAll('[data-close-confirm]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        pendingForm = null;
       });
     });
 
@@ -364,5 +398,18 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
     sortRooms();
   })();
 </script>
+
+<!-- Hộp thoại xác nhận Xóa / Đổi trạng thái -->
+<div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
+  <div class="absolute inset-0 bg-black/40" data-close-confirm></div>
+  <div class="relative w-full max-w-[400px] bg-white rounded-2xl shadow-xl p-6 flex flex-col gap-4">
+    <h3 id="confirm-title" class="text-[18px] font-bold text-on-surface">Confirm Action</h3>
+    <p id="confirm-msg" class="text-[14px] text-on-surface-variant"></p>
+    <div class="flex justify-end gap-3 pt-2">
+      <button type="button" data-close-confirm class="px-4 h-10 rounded-lg text-[14px] font-medium text-on-surface hover:bg-surface-container-low">Cancel</button>
+      <button type="button" id="confirm-ok" class="px-5 h-10 rounded-lg text-white text-[14px] font-medium bg-primary hover:bg-[#00225c]">Confirm</button>
+    </div>
+  </div>
+</div>
 
 <?php require_once APPROOT . '/app/Views/layouts/manager/footer.php'; ?>
