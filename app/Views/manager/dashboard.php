@@ -44,8 +44,8 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
 ?>
 
 <div class="pl-64">
-  <main class="relative pt-24 pb-12 px-8 w-full min-h-screen bg-background">
-    <div class="max-w-[1400px] mx-auto flex flex-col w-full gap-6">
+  <main class="relative pt-20 pb-8 px-8 w-full min-h-screen bg-[#F1F5F9]">
+    <div class="max-w-[1400px] mx-auto flex flex-col w-full gap-5">
 
       <!-- Top Filter & Action Bar -->
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
@@ -75,98 +75,92 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
           </div>
         </div>
 
-        <!-- Right: Primary Action (Export operations report) -->
+        <!-- Right: Primary Action (Export report) -->
         <div class="flex items-center">
-          <button type="button" class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl shadow-sm hover:bg-[#00225c] transition-colors font-body-default font-medium text-[13px] cursor-pointer">
-            <span class="material-symbols-outlined text-[18px]">download</span>
-            <span>Export operations report</span>
-            <span class="material-symbols-outlined text-[16px] ml-0.5">keyboard_arrow_down</span>
+          <button type="button" class="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl shadow-sm hover:bg-[#00225c] transition-colors font-body-default font-semibold text-xs cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]">download</span>
+            <span>Export report</span>
+            <span class="material-symbols-outlined text-[15px] ml-0.5">keyboard_arrow_down</span>
           </button>
         </div>
       </div>
 
-      <!-- 4 Top KPI Metric Cards (Khớp dữ liệu Database) -->
+      <!-- 4 Compact KPI Metric Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        <!-- Card 1: TOTAL TICKETS BY STATUS -->
-        <div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden border border-surface-variant/30">
-          <div class="flex items-start justify-between">
-            <span class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">TOTAL TICKETS BY STATUS</span>
-            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]">assignment</span>
+        <!-- Card 1: TOTAL TICKETS -->
+        <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col justify-between border border-slate-200/80">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">TOTAL TICKETS</span>
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">assignment</span>
             </div>
           </div>
-          <div class="mt-4 flex items-baseline gap-3">
-            <span class="text-[34px] font-bold text-on-surface leading-none"><?= htmlspecialchars((string)$totalTickets) ?></span>
-            <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[11px] leading-tight">
-              <span class="material-symbols-outlined text-[13px]">trending_up</span>
-              +12%
+          <div class="mt-2.5 flex items-baseline gap-2.5">
+            <span class="text-2xl font-bold text-slate-900 leading-none"><?= htmlspecialchars((string)$totalTickets) ?></span>
+            <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[11px]">
+              <span class="material-symbols-outlined text-[12px]">trending_up</span>+12%
             </span>
           </div>
         </div>
 
-        <!-- Card 2: ON-TIME PROCESSING RATE (SLA) -->
-        <div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden border border-surface-variant/30">
-          <div class="flex items-start justify-between">
-            <span class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">ON-TIME PROCESSING RATE (SLA)</span>
-            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]">verified_user</span>
+        <!-- Card 2: SLA COMPLIANCE -->
+        <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col justify-between border border-slate-200/80">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">SLA COMPLIANCE</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">verified_user</span>
             </div>
           </div>
-          <div class="mt-4">
-            <div class="flex items-baseline gap-3">
-              <span class="text-[34px] font-bold text-on-surface leading-none"><?= htmlspecialchars((string)$slaRate) ?>%</span>
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px] leading-tight">
-                Target &ge;95%
-              </span>
+          <div class="mt-2.5">
+            <div class="flex items-baseline gap-2.5">
+              <span class="text-2xl font-bold text-slate-900 leading-none"><?= htmlspecialchars((string)$slaRate) ?>%</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">Target &ge;95%</span>
             </div>
-            <!-- Green Progress Bar Under SLA -->
-            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-3 overflow-hidden">
+            <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
               <div class="bg-emerald-500 h-full rounded-full" style="width: <?= min(100, $slaRate) ?>%;"></div>
             </div>
           </div>
         </div>
 
-        <!-- Card 3: SATISFACTION SCORE -->
-        <div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden border border-surface-variant/30">
-          <div class="flex items-start justify-between">
-            <span class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">SATISFACTION SCORE</span>
-            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]">star</span>
+        <!-- Card 3: CSAT SCORE -->
+        <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col justify-between border border-slate-200/80">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">CSAT SCORE</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">star</span>
             </div>
           </div>
-          <div class="mt-4 flex items-baseline gap-3">
+          <div class="mt-2.5 flex items-baseline gap-2.5">
             <div class="flex items-baseline">
-              <span class="text-[34px] font-bold text-on-surface leading-none"><?= number_format($csatScore, 2) ?></span>
-              <span class="text-on-surface-variant font-normal text-sm ml-1.5">/ 5.0</span>
+              <span class="text-2xl font-bold text-slate-900 leading-none"><?= number_format($csatScore, 2) ?></span>
+              <span class="text-slate-400 font-medium text-xs ml-1">/ 5.0</span>
             </div>
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px] leading-tight">
-              +0.15 MoM
-            </span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">+0.15 MoM</span>
           </div>
         </div>
 
-        <!-- Card 4: NUMBER OF TECHNICIANS -->
-        <div class="bg-surface-container-lowest rounded-2xl p-5 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden border border-surface-variant/30">
-          <div class="flex items-start justify-between">
-            <span class="font-caption text-caption text-on-surface-variant font-bold uppercase tracking-wider">NUMBER OF TECHNICIANS</span>
-            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]">groups</span>
+        <!-- Card 4: ACTIVE TECHNICIANS -->
+        <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col justify-between border border-slate-200/80">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">ACTIVE TECHNICIANS</span>
+            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">groups</span>
             </div>
           </div>
-          <div class="mt-4 flex items-baseline gap-2.5">
-            <span class="text-[34px] font-bold text-on-surface leading-none"><?= htmlspecialchars((string)$techRatio) ?></span>
-            <span class="text-on-surface-variant font-medium text-xs">Ticket / Technicians (<?= $techCount ?> Techs)</span>
+          <div class="mt-2.5 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-slate-900 leading-none"><?= (int) $techCount ?></span>
+            <span class="text-slate-500 font-medium text-xs">Avg. <?= htmlspecialchars((string)$techRatio) ?> tickets / tech</span>
           </div>
         </div>
 
       </div>
 
       <!-- Two-Column Analytics Section -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         
         <!-- Left Column: Incidents by Class Time Slot & Breakdown by Cause (8 cols) -->
-        <div class="lg:col-span-7 xl:col-span-8 bg-surface-container-lowest rounded-2xl p-6 border border-surface-variant/30 shadow-sm flex flex-col justify-between gap-6">
+        <div class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between gap-5">
           
           <!-- Section 1: Incidents by Class Time Slot -->
           <div>
