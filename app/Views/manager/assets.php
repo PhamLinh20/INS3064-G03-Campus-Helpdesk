@@ -83,6 +83,10 @@ $statusBadges = [
             <span class="text-2xl font-bold text-[#0B2A5B]"><?= (int) $stats['total_assets'] ?></span>
             <span class="text-xs text-slate-500">Assets</span>
           </div>
+          <div class="mt-2 flex items-center gap-3 text-[11px]">
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">&bull; <?= (int) ($stats['active_assets'] ?? 0) ?> Active</span>
+            <span class="text-rose-600 font-medium">&bull; <?= (int) ($stats['faulty_assets'] ?? 0) ?> Faulty / Repair</span>
+          </div>
         </div>
 
         <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
@@ -95,6 +99,9 @@ $statusBadges = [
           <div class="mt-2 flex items-baseline gap-2">
             <span class="text-2xl font-bold text-rose-600"><?= (int) $stats['open_incidents'] ?></span>
             <span class="text-xs text-slate-500">Tickets in progress</span>
+          </div>
+          <div class="mt-2 text-[11px] text-slate-500">
+            Across <span class="font-semibold text-slate-700"><?= (int) ($stats['affected_rooms'] ?? 0) ?></span> affected room(s)
           </div>
         </div>
       </div>
@@ -182,7 +189,7 @@ $statusBadges = [
                     </td>
                     <td class="py-3.5 px-5 text-slate-700"><?= htmlspecialchars($asset['category_name']) ?></td>
                     <td class="py-3.5 px-5 text-center font-medium text-slate-700"><?= htmlspecialchars($asset['room_number']) ?></td>
-                    <td class="py-3.5 px-5 text-center font-semibold text-slate-800"><?= (int) $asset['fault_count'] ?></td>
+                    <td class="py-3.5 px-5 text-center font-semibold text-slate-800"><?= (int) ($asset['total_failures'] ?? 0) ?></td>
                     <td class="py-3.5 px-5 text-center font-semibold text-slate-700"><?= (int) $asset['failures_3m'] ?></td>
                     <td class="py-3.5 px-5 text-center">
                       <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold <?= $badge ?>">
@@ -191,6 +198,10 @@ $statusBadges = [
                     </td>
                     <td class="py-3.5 px-5 text-center whitespace-nowrap">
                       <div class="inline-flex items-center gap-1">
+                        <button type="button" onclick="openAssetDetail(<?= $jsonAsset ?>)" title="View Details"
+                                class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-[#0B2A5B] inline-flex items-center justify-center cursor-pointer transition">
+                          <span class="material-symbols-outlined text-[18px]">visibility</span>
+                        </button>
                         <button type="button" onclick="openAssetModal(<?= $jsonAsset ?>)" title="Edit Asset"
                                 class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-[#0B2A5B] inline-flex items-center justify-center cursor-pointer transition">
                           <span class="material-symbols-outlined text-[18px]">edit</span>
@@ -287,7 +298,43 @@ $statusBadges = [
   </div>
 </div>
 
+<!-- Asset Detail Modal -->
+<div id="asset-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-md overflow-hidden">
+    <div class="px-6 py-4 bg-[#0B2A5B] text-white flex items-center justify-between">
+      <div>
+        <h2 id="ad-name" class="text-base font-bold"></h2>
+        <span id="ad-code" class="text-xs font-mono text-blue-200"></span>
+      </div>
+      <button type="button" onclick="document.getElementById('asset-detail-modal').classList.add('hidden')" class="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 cursor-pointer">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+    <div class="p-6 space-y-3 text-sm text-slate-700">
+      <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-400">Type / Category</span><span id="ad-cat" class="font-medium text-slate-800"></span></div>
+      <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-400">Location</span><span id="ad-room" class="font-medium text-slate-800"></span></div>
+      <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-400">Status</span><span id="ad-status" class="font-semibold"></span></div>
+      <div class="flex justify-between py-1.5 border-b border-slate-100"><span class="text-slate-400">Total Failures</span><span id="ad-total" class="font-semibold text-slate-900"></span></div>
+      <div class="flex justify-between py-1.5"><span class="text-slate-400">Failures (Last 3 Months)</span><span id="ad-3m" class="font-semibold text-slate-900"></span></div>
+    </div>
+    <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+      <button type="button" onclick="document.getElementById('asset-detail-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-[#0B2A5B] text-white text-xs font-semibold cursor-pointer">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
+  function openAssetDetail(asset) {
+    document.getElementById('ad-name').textContent = asset.asset_name;
+    document.getElementById('ad-code').textContent = asset.asset_code;
+    document.getElementById('ad-cat').textContent = asset.category_name;
+    document.getElementById('ad-room').textContent = `Room ${asset.room_number} (${asset.building}, Floor ${asset.floor ?? ''})`;
+    document.getElementById('ad-status').textContent = (asset.status || '').replace('_', ' ');
+    document.getElementById('ad-total').textContent = asset.total_failures ?? 0;
+    document.getElementById('ad-3m').textContent = asset.failures_3m ?? 0;
+    document.getElementById('asset-detail-modal').classList.remove('hidden');
+  }
+
   function openAssetModal(asset = null) {
     const titleEl = document.getElementById('asset-modal-title');
     if (asset) {

@@ -26,17 +26,27 @@ class AssetModel {
              FROM classrooms"
         )->fetch(PDO::FETCH_ASSOC);
 
-        $totalAssets = (int) $this->db->query("SELECT COUNT(*) FROM assets")->fetchColumn();
-        $openTickets = (int) $this->db->query(
-            "SELECT COUNT(*) FROM tickets WHERE status NOT IN ('Completed', 'Closed')"
-        )->fetchColumn();
+        $assetStats = $this->db->query(
+            "SELECT COUNT(*) AS total,
+                    SUM(CASE WHEN status = 'Active' THEN 1 ELSE 0 END) AS active_cnt,
+                    SUM(CASE WHEN status IN ('Faulty', 'Under_Repair') THEN 1 ELSE 0 END) AS faulty_cnt
+             FROM assets"
+        )->fetch(PDO::FETCH_ASSOC);
+
+        $openRow = $this->db->query(
+            "SELECT COUNT(*) AS open_cnt, COUNT(DISTINCT classroom_id) AS affected_rooms
+             FROM tickets WHERE status NOT IN ('Completed', 'Closed')"
+        )->fetch(PDO::FETCH_ASSOC);
 
         return [
             'total_rooms'    => (int) ($rooms['total'] ?? 0),
             'active_rooms'   => (int) ($rooms['active_cnt'] ?? 0),
             'inactive_rooms' => (int) ($rooms['inactive_cnt'] ?? 0),
-            'total_assets'   => $totalAssets,
-            'open_incidents' => $openTickets,
+            'total_assets'   => (int) ($assetStats['total'] ?? 0),
+            'active_assets'  => (int) ($assetStats['active_cnt'] ?? 0),
+            'faulty_assets'  => (int) ($assetStats['faulty_cnt'] ?? 0),
+            'open_incidents' => (int) ($openRow['open_cnt'] ?? 0),
+            'affected_rooms' => (int) ($openRow['affected_rooms'] ?? 0),
         ];
     }
 
@@ -45,8 +55,9 @@ class AssetModel {
      */
     public function getAll(string $search = '', int $categoryId = 0, int $classroomId = 0, string $status = ''): array {
         $sql = "SELECT a.*,
-                       c.room_number, c.building,
+                       c.room_number, c.building, c.floor,
                        tc.category_name,
+                       (SELECT COUNT(*) FROM tickets t WHERE t.asset_id = a.asset_id) AS total_failures,
                        (SELECT COUNT(*) FROM tickets t
                         WHERE t.asset_id = a.asset_id
                           AND t.created_at >= DATE_SUB(NOW(), INTERVAL 90 DAY)) AS failures_3m
