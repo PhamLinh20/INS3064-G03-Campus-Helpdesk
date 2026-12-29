@@ -322,7 +322,7 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
           <!-- Bottom: Latest Feedback Highlight (Khớp bảng satisfaction_surveys trong Database) -->
           <div class="mt-6 p-4 rounded-2xl bg-blue-50/70 border border-blue-100/80">
             <div class="flex items-center gap-1.5 mb-1.5">
-              <span class="material-symbols-outlined text-amber-600 text-[18px]">format_quote</span>
+              <span class="material-symbols-outlined text-amber-600 text-[18px]">reviews</span>
               <span class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">LATEST FEEDBACK HIGHLIGHT</span>
             </div>
             <p class="text-xs italic text-slate-700 font-medium leading-relaxed mb-2">
