@@ -57,7 +57,14 @@ $currentNav = $current_nav ?? 'dashboard';
         <span class="font-body-default text-body-default">Services Management</span>
       </a>
 
-      <!-- 6. Reports & Analytics -->
+      <!-- 6. Departments Management -->
+      <a href="<?= BASE_URL ?>/master/departments"
+         class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl transition-colors <?= ($currentNav === 'departments') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:bg-white/10 hover:text-white font-normal' ?>">
+        <span class="material-symbols-outlined text-[20px] <?= ($currentNav === 'departments') ? 'text-white' : 'text-white/70' ?>">apartment</span>
+        <span class="font-body-default text-body-default">Departments Management</span>
+      </a>
+
+      <!-- 7. Reports & Analytics -->
       <a href="<?= BASE_URL ?>/manager/reports"
          class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl transition-colors <?= ($currentNav === 'reports') ? 'bg-white/15 text-white font-semibold' : 'text-white/70 hover:bg-white/10 hover:text-white font-normal' ?>">
         <span class="material-symbols-outlined text-[20px] <?= ($currentNav === 'reports') ? 'text-white' : 'text-white/70' ?>">query_stats</span>
