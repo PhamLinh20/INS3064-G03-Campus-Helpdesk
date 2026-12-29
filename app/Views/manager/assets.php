@@ -155,99 +155,10 @@ $statusBadges = [
           <?php if ($search !== '' || $filter_category > 0 || $filter_classroom > 0 || $filter_status !== ''): ?>
             <a href="<?= BASE_URL ?>/manager/assets" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">Reset</a>
           <?php endif; ?>
-
-          <!-- View Switcher: Card Grid | Table -->
-          <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/80 ml-auto">
-            <button type="button" id="btn-view-grid" onclick="setAssetView('grid')" title="Card Grid View"
-                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">
-              <span class="material-symbols-outlined text-[16px]">grid_view</span>
-              <span>Cards</span>
-            </button>
-            <button type="button" id="btn-view-table" onclick="setAssetView('table')" title="Table View"
-                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition">
-              <span class="material-symbols-outlined text-[16px]">table_rows</span>
-              <span>Table</span>
-            </button>
-          </div>
         </form>
 
-        <!-- CARD GRID VIEW -->
-        <div id="assets-grid-view" class="p-6">
-          <?php if (empty($assets)): ?>
-            <div class="py-12 text-center text-slate-400 text-sm">No assets found.</div>
-          <?php else: ?>
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              <?php foreach ($assets as $asset):
-                $badge = $statusBadges[$asset['status']] ?? $statusBadges['Active'];
-                $jsonAsset = htmlspecialchars(json_encode($asset, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
-                $catLower = strtolower($asset['category_name']);
-                $icon = 'devices';
-                if (strpos($catLower, 'projector') !== false) $icon = 'videocam';
-                elseif (strpos($catLower, 'air') !== false || strpos($catLower, 'cool') !== false) $icon = 'ac_unit';
-                elseif (strpos($catLower, 'mic') !== false || strpos($catLower, 'audio') !== false) $icon = 'mic';
-                elseif (strpos($catLower, 'network') !== false || strpos($catLower, 'wi-fi') !== false) $icon = 'wifi';
-                elseif (strpos($catLower, 'computer') !== false || strpos($catLower, 'software') !== false) $icon = 'computer';
-              ?>
-                <div class="rounded-2xl border border-slate-200/80 bg-white hover:border-[#0B2A5B]/40 hover:shadow-md transition p-4 flex flex-col justify-between gap-3.5">
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <div class="w-10 h-10 rounded-xl bg-blue-50 text-[#0B2A5B] flex items-center justify-center shrink-0">
-                        <span class="material-symbols-outlined text-[20px]"><?= $icon ?></span>
-                      </div>
-                      <div class="min-w-0">
-                        <div class="font-semibold text-slate-900 text-sm truncate" title="<?= htmlspecialchars($asset['asset_name']) ?>"><?= htmlspecialchars($asset['asset_name']) ?></div>
-                        <div class="text-xs font-mono text-slate-400 mt-0.5"><?= htmlspecialchars($asset['asset_code']) ?></div>
-                      </div>
-                    </div>
-                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 <?= $badge ?>">
-                      <?= htmlspecialchars(str_replace('_', ' ', $asset['status'])) ?>
-                    </span>
-                  </div>
-
-                  <div class="grid grid-cols-2 gap-2 py-2.5 px-3 rounded-xl bg-slate-50/90 text-xs">
-                    <div>
-                      <span class="text-[10px] uppercase font-semibold text-slate-400 block">Room</span>
-                      <span class="font-medium text-slate-700"><?= htmlspecialchars($asset['room_number']) ?> (<?= htmlspecialchars($asset['building']) ?>)</span>
-                    </div>
-                    <div>
-                      <span class="text-[10px] uppercase font-semibold text-slate-400 block">Type</span>
-                      <span class="font-medium text-slate-700 truncate block"><?= htmlspecialchars($asset['category_name']) ?></span>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
-                    <div class="text-slate-500">
-                      Failures: <strong class="text-slate-800"><?= (int) ($asset['total_failures'] ?? 0) ?></strong>
-                      <span class="text-slate-300 mx-1">&middot;</span>
-                      3M: <strong class="text-slate-800"><?= (int) $asset['failures_3m'] ?></strong>
-                    </div>
-                    <div class="inline-flex items-center gap-1">
-                      <button type="button" onclick="openAssetDetail(<?= $jsonAsset ?>)" title="View Details"
-                              class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-[#0B2A5B] inline-flex items-center justify-center cursor-pointer">
-                        <span class="material-symbols-outlined text-[17px]">visibility</span>
-                      </button>
-                      <button type="button" onclick="openAssetModal(<?= $jsonAsset ?>)" title="Edit Asset"
-                              class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-[#0B2A5B] inline-flex items-center justify-center cursor-pointer">
-                        <span class="material-symbols-outlined text-[17px]">edit</span>
-                      </button>
-                      <?php if ($asset['status'] !== 'Decommissioned'): ?>
-                        <a href="<?= BASE_URL ?>/manager/deleteAsset/<?= (int) $asset['asset_id'] ?>"
-                           onclick="return confirm('Decommission asset <?= htmlspecialchars($asset['asset_code']) ?>? It will be marked inactive while preserving history.');"
-                           title="Decommission (Set Inactive)"
-                           class="w-7 h-7 rounded-lg hover:bg-rose-50 text-slate-500 hover:text-rose-600 inline-flex items-center justify-center">
-                          <span class="material-symbols-outlined text-[17px]">block</span>
-                        </a>
-                      <?php endif; ?>
-                    </div>
-                  </div>
-                </div>
-              <?php endforeach; ?>
-            </div>
-          <?php endif; ?>
-        </div>
-
-        <!-- TABLE VIEW -->
-        <div id="assets-table-view" class="hidden overflow-x-auto">
+        <!-- Assets Table -->
+        <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-[#0B2A5B] text-white/95 text-[11px] uppercase tracking-wider font-bold divide-x divide-white/15">
@@ -415,34 +326,6 @@ $statusBadges = [
 </div>
 
 <script>
-  function setAssetView(mode) {
-    const gridEl  = document.getElementById('assets-grid-view');
-    const tableEl = document.getElementById('assets-table-view');
-    const btnGrid = document.getElementById('btn-view-grid');
-    const btnTbl  = document.getElementById('btn-view-table');
-
-    if (mode === 'table') {
-      gridEl.classList.add('hidden');
-      tableEl.classList.remove('hidden');
-      btnTbl.classList.add('bg-white', 'text-[#0B2A5B]', 'shadow-xs');
-      btnTbl.classList.remove('text-slate-500');
-      btnGrid.classList.remove('bg-white', 'text-[#0B2A5B]', 'shadow-xs');
-      btnGrid.classList.add('text-slate-500');
-    } else {
-      tableEl.classList.add('hidden');
-      gridEl.classList.remove('hidden');
-      btnGrid.classList.add('bg-white', 'text-[#0B2A5B]', 'shadow-xs');
-      btnGrid.classList.remove('text-slate-500');
-      btnTbl.classList.remove('bg-white', 'text-[#0B2A5B]', 'shadow-xs');
-      btnTbl.classList.add('text-slate-500');
-    }
-    try { localStorage.setItem('manager_assets_view', mode); } catch (e) {}
-  }
-
-  setAssetView((function () {
-    try { return localStorage.getItem('manager_assets_view') || 'grid'; } catch (e) { return 'grid'; }
-  })());
-
   function openAssetDetail(asset) {
     document.getElementById('ad-name').textContent = asset.asset_name;
     document.getElementById('ad-code').textContent = asset.asset_code;
