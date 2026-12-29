@@ -23,6 +23,12 @@ $statusBadges = [
     'Under_Repair'   => 'bg-amber-50 text-amber-700',
     'Decommissioned' => 'bg-slate-100 text-slate-600',
 ];
+$statusLabels = [
+    'Active'         => 'Active',
+    'Faulty'         => 'Faulty',
+    'Under_Repair'   => 'Under Repair',
+    'Decommissioned' => 'Inactive',
+];
 ?>
 
 <div class="pl-64">
@@ -147,8 +153,8 @@ $statusBadges = [
 
           <select name="status" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0B2A5B]">
             <option value="">All Status</option>
-            <?php foreach (['Active', 'Faulty', 'Under_Repair', 'Decommissioned'] as $st): ?>
-              <option value="<?= $st ?>" <?= $filter_status === $st ? 'selected' : '' ?>><?= str_replace('_', ' ', $st) ?></option>
+            <?php foreach ($statusLabels as $stKey => $stText): ?>
+              <option value="<?= $stKey ?>" <?= $filter_status === $stKey ? 'selected' : '' ?>><?= $stText ?></option>
             <?php endforeach; ?>
           </select>
 
@@ -193,7 +199,7 @@ $statusBadges = [
                     <td class="py-3.5 px-5 text-center font-semibold text-slate-700"><?= (int) $asset['failures_3m'] ?></td>
                     <td class="py-3.5 px-5 text-center">
                       <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold <?= $badge ?>">
-                        <?= htmlspecialchars(str_replace('_', ' ', $asset['status'])) ?>
+                        <?= htmlspecialchars($statusLabels[$asset['status']] ?? str_replace('_', ' ', $asset['status'])) ?>
                       </span>
                     </td>
                     <td class="py-3.5 px-5 text-center whitespace-nowrap">
@@ -208,8 +214,8 @@ $statusBadges = [
                         </button>
                         <?php if ($asset['status'] !== 'Decommissioned'): ?>
                           <a href="<?= BASE_URL ?>/manager/deleteAsset/<?= (int) $asset['asset_id'] ?>"
-                             onclick="return confirm('Decommission asset <?= htmlspecialchars($asset['asset_code']) ?>? It will be marked inactive while preserving history.');"
-                             title="Decommission (Set Inactive)"
+                             onclick="return confirm('Set asset <?= htmlspecialchars($asset['asset_code']) ?> to Inactive?');"
+                             title="Set Inactive"
                              class="w-8 h-8 rounded-lg hover:bg-rose-50 text-slate-500 hover:text-rose-600 inline-flex items-center justify-center transition">
                             <span class="material-symbols-outlined text-[18px]">block</span>
                           </a>
@@ -288,7 +294,7 @@ $statusBadges = [
           <option value="Active">Active</option>
           <option value="Faulty">Faulty</option>
           <option value="Under_Repair">Under Repair</option>
-          <option value="Decommissioned">Decommissioned</option>
+          <option value="Decommissioned">Inactive</option>
         </select>
       </div>
 
@@ -331,7 +337,8 @@ $statusBadges = [
     document.getElementById('ad-code').textContent = asset.asset_code;
     document.getElementById('ad-cat').textContent = asset.category_name;
     document.getElementById('ad-room').textContent = `Room ${asset.room_number} (${asset.building}, Floor ${asset.floor ?? ''})`;
-    document.getElementById('ad-status').textContent = (asset.status || '').replace('_', ' ');
+    const stMap = { Active: 'Active', Faulty: 'Faulty', Under_Repair: 'Under Repair', Decommissioned: 'Inactive' };
+    document.getElementById('ad-status').textContent = stMap[asset.status] || asset.status;
     document.getElementById('ad-total').textContent = asset.total_failures ?? 0;
     document.getElementById('ad-3m').textContent = asset.failures_3m ?? 0;
     document.getElementById('asset-detail-modal').classList.remove('hidden');
