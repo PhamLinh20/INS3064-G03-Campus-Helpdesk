@@ -91,18 +91,18 @@ $exportCsvUrl    = BASE_URL . '/manager/exportDetailedReport?' . $exportQuery;
         </div>
       </div>
 
-      <!-- 4 KPI Cards (Matches Báo cáo.png) -->
+      <!-- 4 Compact KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Card 1: Total Incident Tickets -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Incident Tickets</span>
-            <div class="w-8 h-8 rounded-lg bg-blue-50 text-[#1E4FA3] flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">confirmation_number</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Tickets</span>
+            <div class="w-7 h-7 rounded-lg bg-blue-50 text-[#1E4FA3] flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]">confirmation_number</span>
             </div>
           </div>
-          <div class="mt-3 text-3xl font-bold text-[#0B2A5B]"><?= (int) ($summary['total'] ?? 0) ?></div>
-          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div class="mt-2 text-2xl font-bold text-[#0B2A5B]"><?= (int) ($summary['total'] ?? 0) ?></div>
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
             <span><?= (int) ($summary['pending'] ?? 0) ?> Pending</span>
             <span><?= (int) ($summary['in_progress'] ?? 0) ?> Active</span>
             <span class="font-semibold text-slate-800"><?= (int) ($summary['done'] ?? 0) ?> Done</span>
@@ -110,57 +110,57 @@ $exportCsvUrl    = BASE_URL . '/manager/exportDetailedReport?' . $exportQuery;
         </div>
 
         <!-- Card 2: SLA Compliance Rate -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">On-Time Rate (SLA)</span>
-            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">verified_user</span>
+            <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]">verified_user</span>
             </div>
           </div>
           <?php $slaVal = $summary['sla_rate'] ?? null; ?>
-          <div class="mt-3 text-3xl font-bold <?= $slaVal === null ? 'text-slate-400' : 'text-[#0B2A5B]' ?>">
+          <div class="mt-2 text-2xl font-bold <?= $slaVal === null ? 'text-slate-400' : 'text-[#0B2A5B]' ?>">
             <?= $slaVal === null ? 'N/A' : htmlspecialchars((string) $slaVal) . '%' ?>
           </div>
-          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
             <span><?= (int) ($summary['on_time'] ?? 0) ?>/<?= (int) ($summary['total_assigned'] ?? 0) ?> within SLA</span>
-            <span class="material-symbols-outlined text-[16px] text-emerald-600">check_circle</span>
+            <span class="material-symbols-outlined text-[15px] text-emerald-600">check_circle</span>
           </div>
         </div>
 
         <!-- Card 3: CSAT Satisfaction -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">User Rating (CSAT)</span>
-            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">star</span>
+            <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]">star</span>
             </div>
           </div>
-          <div class="mt-3 flex items-baseline gap-1.5">
-            <span class="text-3xl font-bold text-[#0B2A5B]"><?= number_format((float) ($summary['csat_avg'] ?? 0), 1) ?></span>
-            <span class="text-sm text-slate-400">/ 5.0</span>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span class="text-2xl font-bold text-[#0B2A5B]"><?= number_format((float) ($summary['csat_avg'] ?? 0), 1) ?></span>
+            <span class="text-xs text-slate-400">/ 5.0</span>
           </div>
-          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span><?= (int) ($summary['survey_count'] ?? 0) ?> survey response(s)</span>
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+            <span><?= (int) ($summary['survey_count'] ?? 0) ?> review(s)</span>
             <span class="font-semibold text-[#1E4FA3]"><?= ($summary['csat_avg'] ?? 0) >= 4 ? 'Positive' : 'Needs Review' ?></span>
           </div>
         </div>
 
         <!-- Card 4: Overdue & Escalations -->
         <?php $escCount = (int) ($summary['escalations'] ?? 0); ?>
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Overdue &amp; Escalations</span>
-            <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">warning</span>
+            <div class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]">warning</span>
             </div>
           </div>
-          <div class="mt-3 flex items-center gap-2.5">
-            <span class="text-3xl font-bold <?= $escCount > 0 ? 'text-rose-600' : 'text-emerald-600' ?>"><?= $escCount ?> Cases</span>
+          <div class="mt-2 flex items-center gap-2">
+            <span class="text-2xl font-bold <?= $escCount > 0 ? 'text-rose-600' : 'text-emerald-600' ?>"><?= $escCount ?> Cases</span>
             <?php if ($escCount > 0): ?>
-              <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[11px] font-semibold">Needs attention</span>
+              <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[10px] font-semibold">Attention</span>
             <?php endif; ?>
           </div>
-          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
             <span><?= (int) ($summary['overdue'] ?? 0) ?> overdue &middot; <?= (int) ($summary['rejected'] ?? 0) ?> rejected</span>
           </div>
         </div>
