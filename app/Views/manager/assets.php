@@ -10,10 +10,12 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
 
 $stats            = $stats ?? ['total_rooms' => 0, 'active_rooms' => 0, 'inactive_rooms' => 0, 'total_assets' => 0, 'open_incidents' => 0];
 $assets           = $assets ?? [];
+$buildings        = $buildings ?? [];
 $classrooms       = $classrooms ?? [];
 $categories       = $categories ?? [];
 $search           = $search ?? '';
 $filter_category  = (int) ($filter_category ?? 0);
+$filter_building  = $filter_building ?? '';
 $filter_classroom = (int) ($filter_classroom ?? 0);
 $filter_status    = $filter_status ?? '';
 
@@ -155,6 +157,15 @@ $statusLabels = [
             <?php endforeach; ?>
           </select>
 
+          <select name="building" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0B2A5B]">
+            <option value="">All Buildings</option>
+            <?php foreach ($buildings as $b): ?>
+              <option value="<?= htmlspecialchars($b) ?>" <?= $filter_building === $b ? 'selected' : '' ?>>
+                <?= htmlspecialchars($b) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+
           <select name="classroom_id" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0B2A5B]">
             <option value="0">All Rooms</option>
             <?php foreach ($classrooms as $room): ?>
@@ -171,7 +182,7 @@ $statusLabels = [
             <?php endforeach; ?>
           </select>
 
-          <?php if ($search !== '' || $filter_category > 0 || $filter_classroom > 0 || $filter_status !== ''): ?>
+          <?php if ($search !== '' || $filter_category > 0 || $filter_building !== '' || $filter_classroom > 0 || $filter_status !== ''): ?>
             <a href="<?= BASE_URL ?>/manager/assets" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">Reset</a>
           <?php endif; ?>
         </form>

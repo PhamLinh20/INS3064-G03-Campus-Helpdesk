@@ -351,11 +351,13 @@ class ManagerController extends Controller {
 
         $search      = trim($_GET['q'] ?? '');
         $categoryId  = (int) ($_GET['category_id'] ?? 0);
+        $building    = trim($_GET['building'] ?? '');
         $classroomId = (int) ($_GET['classroom_id'] ?? 0);
         $status      = trim($_GET['status'] ?? '');
 
         $stats      = $assetModel->getSummaryStats();
-        $assets     = $assetModel->getAll($search, $categoryId, $classroomId, $status);
+        $assets     = $assetModel->getAll($search, $categoryId, $classroomId, $status, $building);
+        $buildings  = $assetModel->getBuildings();
         $classrooms = $assetModel->getClassrooms();
         $categories = $assetModel->getCategories();
 
@@ -369,10 +371,12 @@ class ManagerController extends Controller {
             'current_nav'        => 'classrooms',
             'stats'              => $stats,
             'assets'             => $assets,
+            'buildings'          => $buildings,
             'classrooms'         => $classrooms,
             'categories'         => $categories,
             'search'             => $search,
             'filter_category'    => $categoryId,
+            'filter_building'    => $building,
             'filter_classroom'   => $classroomId,
             'filter_status'      => $status,
             'flash_success'      => $flashSuccess,

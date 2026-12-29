@@ -53,7 +53,7 @@ class AssetModel {
     /**
      * List assets with classroom, category, and 3-month failure count
      */
-    public function getAll(string $search = '', int $categoryId = 0, int $classroomId = 0, string $status = ''): array {
+    public function getAll(string $search = '', int $categoryId = 0, int $classroomId = 0, string $status = '', string $building = ''): array {
         $sql = "SELECT a.*,
                        c.room_number, c.building, c.floor,
                        tc.category_name,
@@ -78,6 +78,11 @@ class AssetModel {
         if ($categoryId > 0) {
             $sql .= " AND a.category_id = :cat_id";
             $params[':cat_id'] = $categoryId;
+        }
+
+        if ($building !== '') {
+            $sql .= " AND c.building = :building";
+            $params[':building'] = $building;
         }
 
         if ($classroomId > 0) {
@@ -173,6 +178,15 @@ class AssetModel {
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':asset_id' => $assetId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Distinct active buildings for filter dropdown
+     */
+    public function getBuildings(): array {
+        return $this->db->query(
+            "SELECT DISTINCT building FROM classrooms WHERE is_active = 1 ORDER BY building"
+        )->fetchAll(PDO::FETCH_COLUMN);
     }
 
     /**
