@@ -97,9 +97,9 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
             </div>
           </div>
           <div class="mt-2.5 flex items-baseline gap-2.5">
-            <span class="text-2xl font-bold text-slate-900 leading-none"><?= htmlspecialchars((string)$totalTickets) ?></span>
-            <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[11px]">
-              <span class="material-symbols-outlined text-[12px]">trending_up</span>+12%
+            <span class="text-2xl font-bold text-slate-900 leading-none"><?= (int) ($totalTickets ?? 0) ?></span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold text-[11px]">
+              <?= (int) ($openTickets ?? 0) ?> open
             </span>
           </div>
         </div>
@@ -133,10 +133,10 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
           </div>
           <div class="mt-2.5 flex items-baseline gap-2.5">
             <div class="flex items-baseline">
-              <span class="text-2xl font-bold text-slate-900 leading-none"><?= number_format($csatScore, 2) ?></span>
+              <span class="text-2xl font-bold text-slate-900 leading-none"><?= number_format((float)($csatScore ?? 0), 2) ?></span>
               <span class="text-slate-400 font-medium text-xs ml-1">/ 5.0</span>
             </div>
-            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">+0.15 MoM</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[11px]"><?= (int) ($surveyCount ?? 0) ?> review(s)</span>
           </div>
         </div>
 
@@ -162,20 +162,33 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
         <!-- Left Column: Incidents by Class Time Slot & Breakdown by Cause (8 cols) -->
         <div class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between gap-5">
           
-          <!-- Section 1: Incidents by Class Time Slot -->
+          <!-- Section 1: Incidents by Class Time Slot (100% real DB data) -->
+          <?php
+            $timeSlots = $timeSlots ?? [];
+            $maxSlotTotal = 1;
+            $peakSlotRange = 'N/A';
+            $peakVal = 0;
+            foreach ($timeSlots as $sl) {
+                if ($sl['total'] > $peakVal) {
+                    $peakVal = $sl['total'];
+                    $peakSlotRange = $sl['range'];
+                }
+            }
+            if ($peakVal > 0) $maxSlotTotal = $peakVal;
+          ?>
           <div>
             <!-- Header with Title, Peak Badge & Legend -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2.5">
                   <h3 class="font-bold text-[17px] text-on-surface">Incidents by Class Time Slot</h3>
-                  <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[11px]">
-                    Peak: 08:00–10:00
-                  </span>
+                  <?php if ($peakVal > 0): ?>
+                    <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold text-[11px]">
+                      Peak: <?= htmlspecialchars($peakSlotRange) ?>
+                    </span>
+                  <?php endif; ?>
                 </div>
-                <p class="text-xs text-on-surface-variant mt-0.5">
-                  Most incidents occur at the start of morning classes and between periods
-                </p>
+                <p class="text-xs text-on-surface-variant mt-0.5">Distribution of reported tickets by time of day</p>
               </div>
 
               <!-- Legend -->
@@ -191,9 +204,8 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
               </div>
             </div>
 
-            <!-- Grouped Stacked Bar Chart with Gridlines & Peak Column -->
-            <div class="relative mt-8 pt-4 pb-2">
-              <!-- Dashed Background Grid Lines -->
+            <!-- Dynamic Stacked Bar Chart -->
+            <div class="relative mt-6 pt-4 pb-2">
               <div class="absolute inset-0 flex flex-col justify-between pointer-events-none pb-8">
                 <div class="w-full border-b border-dashed border-slate-200"></div>
                 <div class="w-full border-b border-dashed border-slate-200"></div>
@@ -201,127 +213,62 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
                 <div class="w-full border-b border-slate-200"></div>
               </div>
 
-              <!-- Bar Columns Grid (6 Slots: 07:00, 09:00 Peak, 11:00, 13:00, 15:00, 17:00+) -->
-              <div class="relative z-10 grid grid-cols-6 gap-2 sm:gap-4 items-end h-52 pb-8">
-                
-                <!-- Slot 1: 07:00 -->
-                <div class="flex flex-col items-center justify-end h-full group">
-                  <span class="text-xs font-semibold text-on-surface mb-2">32</span>
-                  <div class="w-6 sm:w-8 flex flex-col rounded-t-md overflow-hidden">
-                    <div class="w-full bg-[#7ca4fe] h-3"></div>
-                    <div class="w-full bg-primary h-12"></div>
+              <div class="relative z-10 grid grid-cols-6 gap-2 sm:gap-4 items-end h-48 pb-8">
+                <?php foreach ($timeSlots as $sl):
+                  $isPeak = ($peakVal > 0 && $sl['total'] === $peakVal);
+                  $totalPx = $sl['total'] > 0 ? max(16, (int) round(($sl['total'] / $maxSlotTotal) * 120)) : 0;
+                  $openPx  = $sl['total'] > 0 ? (int) round(($sl['open'] / $sl['total']) * $totalPx) : 0;
+                  $resPx   = max(0, $totalPx - $openPx);
+                ?>
+                  <div class="flex flex-col items-center justify-end h-full <?= $isPeak ? 'relative -mx-1 sm:-mx-2 px-1 sm:px-2 rounded-xl bg-rose-50/80 border border-rose-200/60 pb-1' : '' ?>">
+                    <span class="text-xs <?= $isPeak ? 'font-bold text-rose-700' : 'font-semibold text-on-surface' ?> mb-1.5">
+                      <?= (int) $sl['total'] ?>
+                    </span>
+                    <?php if ($totalPx > 0): ?>
+                      <div class="w-7 sm:w-8 flex flex-col rounded-t-md overflow-hidden shadow-xs">
+                        <?php if ($openPx > 0): ?>
+                          <div class="w-full bg-[#7ca4fe]" style="height: <?= $openPx ?>px;" title="Open: <?= (int) $sl['open'] ?>"></div>
+                        <?php endif; ?>
+                        <?php if ($resPx > 0): ?>
+                          <div class="w-full bg-primary" style="height: <?= $resPx ?>px;" title="Resolved: <?= (int) $sl['resolved'] ?>"></div>
+                        <?php endif; ?>
+                      </div>
+                    <?php else: ?>
+                      <div class="w-7 sm:w-8 h-1 rounded bg-slate-200"></div>
+                    <?php endif; ?>
+                    <span class="text-[11px] <?= $isPeak ? 'font-bold text-rose-700' : 'font-medium text-on-surface-variant' ?> mt-2 whitespace-nowrap">
+                      <?= htmlspecialchars($sl['label']) ?>
+                    </span>
                   </div>
-                  <span class="text-[11px] font-medium text-on-surface-variant mt-2">07:00</span>
-                </div>
-
-                <!-- Slot 2: 09:00 (Peak) (Highlighted) -->
-                <div class="flex flex-col items-center justify-end h-full relative -mx-1 sm:-mx-2 px-1 sm:px-2 rounded-xl bg-[#fff1f2] border border-rose-200/60 pb-1">
-                  <span class="text-xs font-bold text-rose-700 mb-2 flex items-center gap-0.5">84 🔥</span>
-                  <div class="w-6 sm:w-8 flex flex-col rounded-t-md overflow-hidden shadow-sm">
-                    <div class="w-full bg-[#7ca4fe] h-8"></div>
-                    <div class="w-full bg-primary h-28"></div>
-                  </div>
-                  <span class="text-[11px] font-bold text-rose-700 mt-2 whitespace-nowrap">09:00 (Peak)</span>
-                </div>
-
-                <!-- Slot 3: 11:00 -->
-                <div class="flex flex-col items-center justify-end h-full group">
-                  <span class="text-xs font-semibold text-on-surface mb-2">46</span>
-                  <div class="w-6 sm:w-8 flex flex-col rounded-t-md overflow-hidden">
-                    <div class="w-full bg-[#7ca4fe] h-4"></div>
-                    <div class="w-full bg-primary h-16"></div>
-                  </div>
-                  <span class="text-[11px] font-medium text-on-surface-variant mt-2">11:00</span>
-                </div>
-
-                <!-- Slot 4: 13:00 -->
-                <div class="flex flex-col items-center justify-end h-full group">
-                  <span class="text-xs font-semibold text-on-surface mb-2">68</span>
-                  <div class="w-6 sm:w-8 flex flex-col rounded-t-md overflow-hidden">
-                    <div class="w-full bg-[#7ca4fe] h-6"></div>
-                    <div class="w-full bg-primary h-24"></div>
-                  </div>
-                  <span class="text-[11px] font-medium text-on-surface-variant mt-2">13:00</span>
-                </div>
-
-                <!-- Slot 5: 15:00 -->
-                <div class="flex flex-col items-center justify-end h-full group">
-                  <span class="text-xs font-semibold text-on-surface mb-2">54</span>
-                  <div class="w-6 sm:w-8 flex flex-col rounded-t-md overflow-hidden">
-                    <div class="w-full bg-[#7ca4fe] h-5"></div>
-                    <div class="w-full bg-primary h-20"></div>
-                  </div>
-                  <span class="text-[11px] font-medium text-on-surface-variant mt-2">15:00</span>
-                </div>
-
-                <!-- Slot 6: 17:00+ -->
-                <div class="flex flex-col items-center justify-end h-full group">
-                  <span class="text-xs font-semibold text-on-surface mb-2">28</span>
-                  <div class="w-6 sm:w-8 flex flex-col rounded-t-md overflow-hidden">
-                    <div class="w-full bg-[#7ca4fe] h-3"></div>
-                    <div class="w-full bg-primary h-10"></div>
-                  </div>
-                  <span class="text-[11px] font-medium text-on-surface-variant mt-2">17:00+</span>
-                </div>
-
+                <?php endforeach; ?>
               </div>
             </div>
           </div>
 
-          <!-- Section 2: Breakdown by Cause (Khớp bảng ticket_categories trong Database) -->
+          <!-- Section 2: Breakdown by Cause (100% real DB data) -->
+          <?php
+            $causeBreakdown = $causeBreakdown ?? [];
+            $topCause = !empty($causeBreakdown) ? $causeBreakdown[0]['category_name'] : 'N/A';
+            $barColors = ['bg-primary', 'bg-secondary', 'bg-[#7ca4fe]', 'bg-slate-500'];
+          ?>
           <div class="pt-4 border-t border-surface-variant/30">
             <div class="flex items-center justify-between mb-3">
               <span class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">BREAKDOWN BY CAUSE</span>
-              <span class="text-xs text-on-surface-variant">Most common: Air Conditioning &amp; Cooling</span>
+              <span class="text-xs text-on-surface-variant">Most common: <strong class="text-on-surface"><?= htmlspecialchars($topCause) ?></strong></span>
             </div>
 
-            <!-- 4 Progress Cards khớp 100% danh mục thực tế -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              
-              <!-- Cause 1: Air Conditioning & Cooling -->
-              <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100 flex flex-col justify-between">
-                <div class="flex items-center justify-between text-xs mb-2">
-                  <span class="font-medium text-on-surface truncate" title="Air Conditioning & Cooling">AC &amp; Cooling</span>
-                  <span class="font-bold text-on-surface">33%</span>
+              <?php foreach ($causeBreakdown as $idx => $cause): ?>
+                <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/60 flex flex-col justify-between">
+                  <div class="flex items-center justify-between text-xs mb-2 gap-1">
+                    <span class="font-medium text-on-surface truncate" title="<?= htmlspecialchars($cause['category_name']) ?>"><?= htmlspecialchars($cause['category_name']) ?></span>
+                    <span class="font-bold text-on-surface shrink-0"><?= (int) $cause['percent'] ?>%</span>
+                  </div>
+                  <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                    <div class="<?= $barColors[$idx % 4] ?> h-full rounded-full" style="width: <?= (int) $cause['percent'] ?>%;"></div>
+                  </div>
                 </div>
-                <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div class="bg-primary h-full rounded-full" style="width: 33%;"></div>
-                </div>
-              </div>
-
-              <!-- Cause 2: Projectors & Display -->
-              <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100 flex flex-col justify-between">
-                <div class="flex items-center justify-between text-xs mb-2">
-                  <span class="font-medium text-on-surface truncate" title="Projectors & Display">Projectors &amp; AV</span>
-                  <span class="font-bold text-secondary">25%</span>
-                </div>
-                <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div class="bg-secondary h-full rounded-full" style="width: 25%;"></div>
-                </div>
-              </div>
-
-              <!-- Cause 3: Network & Wi-Fi -->
-              <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100 flex flex-col justify-between">
-                <div class="flex items-center justify-between text-xs mb-2">
-                  <span class="font-medium text-on-surface truncate" title="Network & Wi-Fi">Network &amp; WiFi</span>
-                  <span class="font-bold text-blue-600">22%</span>
-                </div>
-                <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div class="bg-[#7ca4fe] h-full rounded-full" style="width: 22%;"></div>
-                </div>
-              </div>
-
-              <!-- Cause 4: Microphones & Audio -->
-              <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100 flex flex-col justify-between">
-                <div class="flex items-center justify-between text-xs mb-2">
-                  <span class="font-medium text-on-surface truncate" title="Microphones & Audio">Mics &amp; Audio</span>
-                  <span class="font-bold text-on-surface-variant">20%</span>
-                </div>
-                <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div class="bg-slate-500 h-full rounded-full" style="width: 20%;"></div>
-                </div>
-              </div>
-
+              <?php endforeach; ?>
             </div>
           </div>
 
@@ -348,7 +295,7 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
                 <div class="py-3.5 flex items-center justify-between">
                   <div>
                     <h4 class="font-semibold text-body-default text-on-surface"><?= htmlspecialchars($dept['department_name']) ?></h4>
-                    <p class="text-[11px] text-on-surface-variant mt-0.5">Avg. response: <?= htmlspecialchars($dept['avg_response']) ?></p>
+                    <p class="text-[11px] text-on-surface-variant mt-0.5"><?= (int) ($dept['total_tickets'] ?? 0) ?> ticket(s)</p>
                   </div>
                   <div class="flex items-center gap-6 text-right">
                     <div>

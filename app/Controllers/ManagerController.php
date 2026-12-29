@@ -11,56 +11,16 @@ class ManagerController extends Controller {
     }
 
     public function dashboard(): void {
-        // Default fallback metrics synchronized with seed database
-        $totalTickets = 6;
-        $slaRate      = 98.4;
-        $csatScore    = 5.0;
-        $techCount    = 2;
-        $techRatio    = 3.0;
-
-        $departmentsList = [
-            ['department_id' => 1, 'department_code' => 'IT',  'department_name' => 'IT Department',          'avg_response' => '15 min', 'sla' => '98.5%', 'csat' => '5.0'],
-            ['department_id' => 2, 'department_code' => 'FAC', 'department_name' => 'Facilities Department',  'avg_response' => '10 min', 'sla' => '97.2%', 'csat' => '5.0'],
-            ['department_id' => 3, 'department_code' => 'ACA', 'department_name' => 'Academic Affairs Office','avg_response' => '20 min', 'sla' => '99.0%', 'csat' => '4.8'],
-        ];
-
-        $latestFeedback = [
-            'comment'     => 'Technician arrived within 10 minutes, was very courteous, and the lecture resumed without major delay.',
-            'ticket_code' => 'TIC-7512',
-            'location'    => 'Room A1-201 (Building A1)',
-            'author'      => 'Lecturer Nguyen Thi Hai Yen',
-            'rating'      => '5.0'
-        ];
-
-        try {
-            $dbTotal = $this->dashboardModel->getTotalTickets();
-            if ($dbTotal > 0) {
-                $totalTickets = $dbTotal;
-            }
-
-            $dbTechs = $this->dashboardModel->getActiveTechnicianCount();
-            if ($dbTechs > 0) {
-                $techCount = $dbTechs;
-                $techRatio = round($totalTickets / $techCount, 1);
-            }
-
-            $dbCsat = $this->dashboardModel->getAverageCsatScore();
-            if ($dbCsat !== null) {
-                $csatScore = $dbCsat;
-            }
-
-            $dbFeedback = $this->dashboardModel->getLatestFeedback();
-            if ($dbFeedback !== null) {
-                $latestFeedback = $dbFeedback;
-            }
-
-            $dbDepts = $this->dashboardModel->getDepartmentsWithMetrics();
-            if (!empty($dbDepts)) {
-                $departmentsList = $dbDepts;
-            }
-        } catch (Throwable $t) {
-            // Use fallback data if MySQL connection is unavailable
-        }
+        $totalTickets    = $this->dashboardModel->getTotalTickets();
+        $openTickets     = $this->dashboardModel->getOpenTicketsCount();
+        $slaRate         = $this->dashboardModel->getSlaComplianceRate();
+        $csatStats       = $this->dashboardModel->getCsatStats();
+        $techCount       = $this->dashboardModel->getActiveTechnicianCount();
+        $techRatio       = $techCount > 0 ? round($totalTickets / $techCount, 1) : 0;
+        $timeSlots       = $this->dashboardModel->getIncidentsByTimeSlot();
+        $causeBreakdown  = $this->dashboardModel->getBreakdownByCause();
+        $departmentsList = $this->dashboardModel->getDepartmentsWithMetrics();
+        $latestFeedback  = $this->dashboardModel->getLatestFeedback();
 
         $data = [
             'page_title'         => 'Manager Dashboard - Campus Helpdesk',
@@ -69,10 +29,14 @@ class ManagerController extends Controller {
             'user_name'          => $_SESSION['full_name'] ?? 'Manager',
             'role'               => 'Manager',
             'totalTickets'       => $totalTickets,
+            'openTickets'        => $openTickets,
             'slaRate'            => $slaRate,
-            'csatScore'          => $csatScore,
+            'csatScore'          => $csatStats['avg'],
+            'surveyCount'        => $csatStats['count'],
             'techCount'          => $techCount,
             'techRatio'          => $techRatio,
+            'timeSlots'          => $timeSlots,
+            'causeBreakdown'     => $causeBreakdown,
             'departmentsList'    => $departmentsList,
             'latestFeedback'     => $latestFeedback,
         ];
