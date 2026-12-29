@@ -20,12 +20,14 @@ class MasterDataController extends Controller {
 
     private ClassroomModel $classroomModel;
     private CategoryModel $categoryModel;
+    private DepartmentModel $departmentModel;
     private UserModel $userModel;
 
     public function __construct() {
         AuthMiddleware::requireRole(['Manager']);
         $this->classroomModel = $this->model('ClassroomModel');
         $this->categoryModel = $this->model('CategoryModel');
+        $this->departmentModel = $this->model('DepartmentModel');
         $this->userModel = $this->model('UserModel');
     }
 
@@ -53,7 +55,17 @@ class MasterDataController extends Controller {
 
         $this->render('manager/services', 'services', 'Services Management', 'services', [
             'rows' => $this->categoryModel->all(),
-            'departments' => $this->categoryModel->departmentsFull(),
+            'departments' => $this->departmentModel->listForDropdown(),
+        ]);
+    }
+
+    public function departments(): void {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->handleDepartmentsPost();
+        }
+
+        $this->render('manager/departments', 'departments', 'Departments Management', 'departments', [
+            'rows' => $this->departmentModel->all(),
         ]);
     }
 
@@ -121,6 +133,7 @@ class MasterDataController extends Controller {
      * Không xóa hẳn để các phiếu đã gắn với phòng vẫn hợp lệ.
      */
     private function handleClassroomsPost(): void {
+        $this->verifyCsrf('classrooms');
         $action = $this->postedAction();
 
         try {
@@ -136,8 +149,28 @@ class MasterDataController extends Controller {
                 $this->flash('success', 'Room ' . $existing['room_number'] . ' was ' . $verb . '.', 'classrooms');
             }
 
+            if ($action === 'delete') {
+                $recordId = $this->postedId();
+                $existing = $recordId === null ? null : $this->classroomModel->find($recordId);
+                if (!$existing) {
+                    $this->flash('error', 'That classroom no longer exists.', 'classrooms');
+                }
+                if ($this->classroomModel->assetCount($recordId) > 0) {
+                    $this->flash('error', 'Cannot delete room ' . $existing['room_number'] . ' because it still has assigned equipment. Deactivate it instead.', 'classrooms');
+                }
+                if ($this->classroomModel->ticketCount($recordId) > 0) {
+                    $this->flash('error', 'Cannot delete room ' . $existing['room_number'] . ' because it has linked tickets. Deactivate it instead.', 'classrooms');
+                }
+                $this->classroomModel->delete($recordId);
+                $this->removeRoomPhotoDir($recordId);
+                $this->flash('success', 'Room ' . $existing['room_number'] . ' was deleted.', 'classrooms');
+            }
+
             $this->flash('error', 'That action is not available on this page.', 'classrooms');
         } catch (PDOException $e) {
+            if ($this->isForeignKeyBlock($e)) {
+                $this->flash('error', 'This classroom is still referenced by equipment or tickets and cannot be deleted. Deactivate it instead.', 'classrooms');
+            }
             $this->flash('error', $this->saveError($e), 'classrooms');
         }
     }
@@ -151,6 +184,16 @@ class MasterDataController extends Controller {
         $back = $isCreate
             ? '/master/classroomCreate'
             : '/master/classroomEdit?id=' . (int) $existing['classroom_id'];
+
+        if (!$this->hasValidCsrf()) {
+            $_SESSION['master_form_error'] = [
+                'page' => $page,
+                'action' => $isCreate ? 'create' : 'update',
+                'values' => [],
+                'errors' => ['Your session token expired or is invalid. Please submit the form again.'],
+            ];
+            $this->redirect($back);
+        }
 
         $parsed = $this->classroomInput();
         $recordId = $isCreate ? null : (int) $existing['classroom_id'];
@@ -316,12 +359,26 @@ class MasterDataController extends Controller {
         return $saved;
     }
 
+    private function removeRoomPhotoDir(int $classroomId): void {
+        $dir = $this->photoDir($classroomId);
+        if (!is_dir($dir)) {
+            return;
+        }
+        foreach (glob($dir . '/*') ?: [] as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+        @rmdir($dir);
+    }
+
     private function redirect(string $path): void {
         header('Location: ' . BASE_URL . $path);
         exit;
     }
 
     private function handleServicesPost(): void {
+        $this->verifyCsrf('services');
         $action = $this->postedAction();
 
         try {
@@ -395,6 +452,9 @@ class MasterDataController extends Controller {
                 $existing = $recordId === null ? null : $this->categoryModel->find($recordId);
                 if (!$existing) {
                     $this->flash('error', 'That category no longer exists.', 'services');
+                }
+                if ($this->categoryModel->ticketCount($recordId) > 0 || $this->categoryModel->assetCount($recordId) > 0) {
+                    $this->flash('error', 'Category ' . $existing['category_name'] . ' is already used by tickets or assets, so it cannot be deleted. Turn it off instead.', 'services');
                 }
                 try {
                     $this->categoryModel->delete($recordId);
@@ -503,7 +563,117 @@ class MasterDataController extends Controller {
         return (int) ($e->errorInfo[1] ?? 0) === 1451 || stripos($e->getMessage(), 'foreign key') !== false;
     }
 
+    private function handleDepartmentsPost(): void {
+        $this->verifyCsrf('departments');
+        $action = $this->postedAction();
+
+        try {
+            if ($action === 'create' || $action === 'update') {
+                $this->saveDepartmentRecord($action);
+            }
+
+            if ($action === 'toggle') {
+                $recordId = $this->postedId();
+                $existing = $recordId === null ? null : $this->departmentModel->find($recordId);
+                if (!$existing) {
+                    $this->flash('error', 'That department no longer exists.', 'departments');
+                }
+                $next = (int) $existing['is_active'] === 1 ? 0 : 1;
+                $this->departmentModel->setActive($recordId, $next);
+                $verb = $next === 1 ? 'activated' : 'deactivated';
+                $this->flash('success', 'Department ' . $existing['department_name'] . ' was ' . $verb . '.', 'departments');
+            }
+
+            if ($action === 'delete') {
+                $recordId = $this->postedId();
+                $existing = $recordId === null ? null : $this->departmentModel->find($recordId);
+                if (!$existing) {
+                    $this->flash('error', 'That department no longer exists.', 'departments');
+                }
+                if ($this->departmentModel->categoryCount($recordId) > 0) {
+                    $this->flash('error', 'Cannot delete department ' . $existing['department_name'] . ' because it still has ticket categories assigned. Deactivate it instead.', 'departments');
+                }
+                if ($this->departmentModel->userCount($recordId) > 0) {
+                    $this->flash('error', 'Cannot delete department ' . $existing['department_name'] . ' because it still has staff assigned. Deactivate it instead.', 'departments');
+                }
+                try {
+                    $this->departmentModel->delete($recordId);
+                } catch (PDOException $e) {
+                    if ($this->isForeignKeyBlock($e)) {
+                        $this->flash('error', 'Department ' . $existing['department_name'] . ' still has linked categories or staff, so it cannot be deleted. Deactivate it instead.', 'departments');
+                    }
+                    throw $e;
+                }
+                $this->flash('success', 'Department ' . $existing['department_name'] . ' was deleted.', 'departments');
+            }
+
+            $this->flash('error', 'That action is not available on this page.', 'departments');
+        } catch (PDOException $e) {
+            $this->flash('error', $this->saveError($e), 'departments');
+        }
+    }
+
+    private function saveDepartmentRecord(string $action): void {
+        $code = strtoupper($this->collapse((string) ($_POST['department_code'] ?? '')));
+        $name = $this->collapse((string) ($_POST['department_name'] ?? ''));
+        $description = $this->collapse((string) ($_POST['description'] ?? ''));
+        $email = trim((string) ($_POST['contact_email'] ?? ''));
+        $phone = trim((string) ($_POST['contact_phone'] ?? ''));
+        $isActive = ((string) ($_POST['is_active'] ?? '1')) === '0' ? 0 : 1;
+        $recordId = $this->postedId();
+        $errors = [];
+
+        if ($action === 'update' && ($recordId === null || !$this->departmentModel->find($recordId))) {
+            $errors[] = 'That department no longer exists.';
+        }
+        if (!preg_match('/^[A-Z0-9_-]{2,20}$/', $code)) {
+            $errors[] = 'Department code must be 2–20 characters: letters, numbers, hyphen, or underscore.';
+        }
+        if ($name === '' || mb_strlen($name) > 100) {
+            $errors[] = 'Department name is required and must be 100 characters or fewer.';
+        }
+        if (mb_strlen($description) > 255) {
+            $errors[] = 'Description must be 255 characters or fewer.';
+        }
+        if ($email !== '' && (mb_strlen($email) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
+            $errors[] = 'Enter a valid contact email.';
+        }
+        if ($phone !== '' && !preg_match('/^[0-9+().\s-]{6,20}$/', $phone)) {
+            $errors[] = 'Contact phone must be 6–20 digits.';
+        }
+        $excludeId = $action === 'update' ? $recordId : null;
+        if (!$errors && $this->departmentModel->codeTaken($code, $excludeId)) {
+            $errors[] = 'That department code is already used.';
+        }
+        if (!$errors && $this->departmentModel->nameTaken($name, $excludeId)) {
+            $errors[] = 'That department name is already used.';
+        }
+
+        if ($errors) {
+            $this->reject('departments', $action, [
+                'record_id' => trim((string) ($_POST['record_id'] ?? '')),
+                'department_code' => $code,
+                'department_name' => $name,
+                'description' => $description,
+                'contact_email' => $email,
+                'contact_phone' => $phone,
+                'is_active' => (string) $isActive,
+            ], $errors);
+        }
+
+        $description = $description === '' ? null : $description;
+        $email = $email === '' ? null : $email;
+        $phone = $phone === '' ? null : $phone;
+        if ($action === 'create') {
+            $this->departmentModel->insert($code, $name, $description, $email, $phone, $isActive);
+            $this->flash('success', 'Department ' . $name . ' was added.', 'departments');
+        }
+        $this->departmentModel->updateInfo((int) $recordId, $code, $name, $description, $email, $phone, $isActive);
+        $this->flash('success', 'Department ' . $name . ' was updated.', 'departments');
+    }
+
     private function handleUsersPost(): void {
+        $this->verifyCsrf('users');
         $action = $this->postedAction();
 
         try {
@@ -534,6 +704,13 @@ class MasterDataController extends Controller {
 
                 if ($action === 'update' && $recordId === (int) ($_SESSION['user_id'] ?? 0) && $parsed['role'] !== 'Manager') {
                     $parsed['errors'][] = 'You cannot change your own role while signed in. Use My Profile for your name, email, and password.';
+                }
+
+                if ($action === 'update' && $existing !== null && $existing['role'] === 'Technician'
+                    && ($parsed['is_active'] === 0 || $parsed['role'] !== 'Technician')
+                    && $this->userModel->hasActiveTechnicianTickets($recordId)
+                ) {
+                    $parsed['errors'][] = 'Cannot deactivate or change role of technician ' . $existing['full_name'] . ' while they have Assigned or In_Progress tickets.';
                 }
 
                 if ($parsed['errors']) {
@@ -585,9 +762,38 @@ class MasterDataController extends Controller {
                     $this->flash('error', 'That account no longer exists.', 'users');
                 }
                 $next = (int) $existing['is_active'] === 1 ? 0 : 1;
+                if ($next === 0 && $existing['role'] === 'Technician' && $this->userModel->hasActiveTechnicianTickets($recordId)) {
+                    $this->flash('error', 'Cannot deactivate technician ' . $existing['full_name'] . ' while they have Assigned or In_Progress tickets.', 'users');
+                }
                 $this->userModel->setActive($recordId, $next);
                 $verb = $next === 1 ? 'activated' : 'deactivated';
                 $this->flash('success', 'Account ' . $existing['full_name'] . ' was ' . $verb . '.', 'users');
+            }
+
+            if ($action === 'delete') {
+                $recordId = $this->postedId();
+                if ($recordId !== null && $recordId === (int) ($_SESSION['user_id'] ?? 0)) {
+                    $this->flash('error', 'You cannot delete the account you are signed in with.', 'users');
+                }
+                $existing = $recordId === null ? null : $this->userModel->findById($recordId);
+                if (!$existing) {
+                    $this->flash('error', 'That account no longer exists.', 'users');
+                }
+                if ($existing['role'] === 'Technician' && $this->userModel->hasActiveTechnicianTickets($recordId)) {
+                    $this->flash('error', 'Cannot delete technician ' . $existing['full_name'] . ' while they have Assigned or In_Progress tickets.', 'users');
+                }
+                if ($this->userModel->hasReferences($recordId)) {
+                    $this->flash('error', 'Account ' . $existing['full_name'] . ' has existing tickets or activity logs, so it cannot be deleted. Deactivate it instead.', 'users');
+                }
+                try {
+                    $this->userModel->delete($recordId);
+                } catch (PDOException $e) {
+                    if ($this->isForeignKeyBlock($e)) {
+                        $this->flash('error', 'Account ' . $existing['full_name'] . ' has existing tickets or activity logs, so it cannot be deleted. Deactivate it instead.', 'users');
+                    }
+                    throw $e;
+                }
+                $this->flash('success', 'Account ' . $existing['full_name'] . ' was deleted.', 'users');
             }
 
             $this->flash('error', 'That action is not available on this page.', 'users');
@@ -850,11 +1056,30 @@ class MasterDataController extends Controller {
         return 'The database rejected this change. Check the values and try again.';
     }
 
+    private function csrfToken(): string {
+        if (empty($_SESSION['master_csrf_token']) || !is_string($_SESSION['master_csrf_token'])) {
+            $_SESSION['master_csrf_token'] = bin2hex(random_bytes(32));
+        }
+        return $_SESSION['master_csrf_token'];
+    }
+
+    private function hasValidCsrf(): bool {
+        $posted = (string) ($_POST['csrf_token'] ?? '');
+        return $posted !== '' && hash_equals($this->csrfToken(), $posted);
+    }
+
+    private function verifyCsrf(string $page): void {
+        if (!$this->hasValidCsrf()) {
+            $this->flash('error', 'Your session token expired or is invalid. Please try again.', $page);
+        }
+    }
+
     private function render(string $view, string $page, string $title, string $nav, array $data): void {
         $this->view($view, array_merge($data, [
             'page_title' => $title . ' - Campus Helpdesk',
             'breadcrumb_current' => $title,
             'current_nav' => $nav,
+            'csrf_token' => $this->csrfToken(),
             'flash' => $this->consumeFlash(),
             'form_error' => $this->consumeFormError($page),
         ]));
@@ -883,6 +1108,7 @@ class MasterDataController extends Controller {
         $paths = [
             'classrooms' => '/master/classrooms',
             'services' => '/master/services',
+            'departments' => '/master/departments',
             'users' => '/master/users',
         ];
         header('Location: ' . BASE_URL . ($paths[$page] ?? '/master/classrooms'));
