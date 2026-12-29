@@ -12,6 +12,7 @@ if (!defined('APPROOT')) {
 $mode = $mode ?? 'create';
 $isEdit = $mode === 'update' && is_array($classroom ?? null);
 $photos = $photos ?? [];
+$csrf_token = $csrf_token ?? '';
 $form_error = $form_error ?? null;
 $current_nav = $current_nav ?? 'classrooms';
 $breadcrumb_current = $breadcrumb_current ?? ($isEdit ? 'Edit Classroom' : 'Add New Classroom');
@@ -66,6 +67,7 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
 
       <form method="post" action="<?= $action ?>" enctype="multipart/form-data"
             class="bg-surface-container-lowest rounded-xl border border-surface-variant/40 shadow-sm overflow-hidden">
+        <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
         <div class="flex items-center gap-3 px-5 py-4 bg-[#0b5394] text-white">
           <span class="material-symbols-outlined text-[22px]">apartment</span>
           <h2 class="text-[16px] font-semibold">Classroom Configuration</h2>
