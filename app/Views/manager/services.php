@@ -23,6 +23,7 @@ $departments = $departments ?? [];
 $page_title = $page_title ?? 'Services & SLA Catalog - Campus Helpdesk';
 $breadcrumb_current = $breadcrumb_current ?? 'Services Management';
 $current_nav = $current_nav ?? 'services';
+$csrf_token = $csrf_token ?? '';
 $flash = $flash ?? null;
 $form_error = $form_error ?? null;
 
@@ -76,9 +77,22 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
   <main class="relative pt-24 pb-12 px-8 w-full min-h-screen bg-background">
     <div class="max-w-[1400px] mx-auto flex flex-col w-full gap-6">
 
-      <div>
-        <h1 class="text-[28px] font-bold text-on-surface tracking-tight">Services &amp; SLA Catalog</h1>
-        <p class="mt-1 text-[14px] text-on-surface-variant">Manage receiving departments, configure automatic incident routing categories and set SLA resolution targets.</p>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-[28px] font-bold text-on-surface tracking-tight">Services &amp; SLA Catalog</h1>
+          <p class="mt-1 text-[14px] text-on-surface-variant">Manage receiving departments, configure automatic incident routing categories and set SLA resolution targets.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="<?= BASE_URL ?>/master/departments"
+             class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-surface-container-high text-on-surface rounded-xl hover:bg-surface-variant transition-colors font-medium text-[14px]">
+            <span class="material-symbols-outlined text-[18px]">apartment</span>
+            <span>Departments</span>
+          </a>
+          <button type="button" class="js-add-cat inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl shadow-sm hover:bg-[#00225c] transition-colors font-medium text-[14px]">
+            <span class="material-symbols-outlined text-[20px]">add_circle</span>
+            <span>Add Category</span>
+          </button>
+        </div>
       </div>
 
       <?php if (is_array($flash) && !empty($flash['message'])): ?>
@@ -203,7 +217,11 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
                   <td class="px-5 py-4 text-center font-mono text-[13px]"><?= $sla($row['sla_response_minutes']) ?></td>
                   <td class="px-5 py-4 text-center font-mono text-[13px]"><?= $sla($row['sla_resolution_minutes']) ?></td>
                   <td class="px-5 py-4 text-center">
-                    <form method="post" action="<?= $base ?>" class="js-confirm inline" data-confirm="<?= $e(($active ? 'Turn off ' : 'Turn on ') . $row['category_name'] . '?') ?>">
+                    <form method="post" action="<?= $base ?>" class="js-confirm inline"
+                          data-confirm-title="<?= $e($active ? 'Turn Off Category' : 'Turn On Category') ?>"
+                          data-confirm-msg="<?= $e(($active ? 'Turn off ' : 'Turn on ') . $row['category_name'] . '?') ?>"
+                          data-confirm-btn="<?= $active ? 'Turn Off' : 'Turn On' ?>">
+                      <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
                       <input type="hidden" name="form_action" value="toggle">
                       <input type="hidden" name="record_id" value="<?= (int) $row['category_id'] ?>">
                       <button type="submit" title="<?= $active ? 'Active' : 'Inactive' ?>" class="relative inline-flex w-11 h-6 rounded-full transition-colors <?= $active ? 'bg-[#1d4ed8]' : 'bg-slate-300' ?>">
@@ -216,7 +234,11 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
                       <button type="button" class="js-edit-cat text-[#1d4ed8] hover:text-primary" title="Edit" data-record="<?= $e(json_encode($record, $jsonFlags)) ?>">
                         <span class="material-symbols-outlined text-[20px]">edit</span>
                       </button>
-                      <form method="post" action="<?= $base ?>" class="js-confirm inline" data-confirm="<?= $e('Delete category ' . $row['category_name'] . '? This cannot be undone.') ?>">
+                      <form method="post" action="<?= $base ?>" class="js-confirm inline"
+                            data-confirm-title="Delete Category"
+                            data-confirm-msg="<?= $e('Delete category ' . $row['category_name'] . '? This cannot be undone.') ?>"
+                            data-confirm-btn="Delete" data-confirm-danger="1">
+                        <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
                         <input type="hidden" name="form_action" value="delete">
                         <input type="hidden" name="record_id" value="<?= (int) $row['category_id'] ?>">
                         <button type="submit" class="text-red-600 hover:text-red-800" title="Delete"><span class="material-symbols-outlined text-[20px]">delete</span></button>
@@ -287,7 +309,11 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
                     </span>
                   </td>
                   <td class="px-5 py-4 text-center">
-                    <form method="post" action="<?= $base ?>" class="js-confirm inline" data-confirm="<?= $e(($active ? 'Turn off ' : 'Turn on ') . $dept['department_name'] . '?') ?>">
+                    <form method="post" action="<?= $base ?>" class="js-confirm inline"
+                          data-confirm-title="<?= $e($active ? 'Turn Off Department' : 'Turn On Department') ?>"
+                          data-confirm-msg="<?= $e(($active ? 'Turn off ' : 'Turn on ') . $dept['department_name'] . '?') ?>"
+                          data-confirm-btn="<?= $active ? 'Turn Off' : 'Turn On' ?>">
+                      <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
                       <input type="hidden" name="form_action" value="dept_toggle">
                       <input type="hidden" name="record_id" value="<?= (int) $dept['department_id'] ?>">
                       <button type="submit" title="<?= $active ? 'Active' : 'Inactive' ?>" class="relative inline-flex w-11 h-6 rounded-full transition-colors <?= $active ? 'bg-[#1d4ed8]' : 'bg-slate-300' ?>">
@@ -300,7 +326,11 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
                       <button type="button" class="js-edit-dept text-[#1d4ed8] hover:text-primary" title="Edit" data-record="<?= $e(json_encode($record, $jsonFlags)) ?>">
                         <span class="material-symbols-outlined text-[20px]">edit</span>
                       </button>
-                      <form method="post" action="<?= $base ?>" class="js-confirm inline" data-confirm="<?= $e('Delete department ' . $dept['department_name'] . '? This cannot be undone.') ?>">
+                      <form method="post" action="<?= $base ?>" class="js-confirm inline"
+                            data-confirm-title="Delete Department"
+                            data-confirm-msg="<?= $e('Delete department ' . $dept['department_name'] . '? This cannot be undone.') ?>"
+                            data-confirm-btn="Delete" data-confirm-danger="1">
+                        <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
                         <input type="hidden" name="form_action" value="dept_delete">
                         <input type="hidden" name="record_id" value="<?= (int) $dept['department_id'] ?>">
                         <button type="submit" class="text-red-600 hover:text-red-800" title="Delete"><span class="material-symbols-outlined text-[20px]">delete</span></button>
@@ -331,6 +361,7 @@ $lbl = 'text-[11px] font-semibold uppercase tracking-wider text-on-surface';
 <div id="cat-modal" class="js-modal fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
   <div class="absolute inset-0 bg-black/40" data-close-modal></div>
   <form method="post" action="<?= $base ?>" class="relative w-full max-w-[560px] max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-xl px-8 py-7 flex flex-col gap-4">
+    <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
     <input type="hidden" name="form_action" value="create">
     <input type="hidden" name="record_id" value="">
     <div>
@@ -378,6 +409,7 @@ $lbl = 'text-[11px] font-semibold uppercase tracking-wider text-on-surface';
 <div id="dept-modal" class="js-modal fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
   <div class="absolute inset-0 bg-black/40" data-close-modal></div>
   <form method="post" action="<?= $base ?>" class="relative w-full max-w-[500px] bg-white rounded-2xl shadow-xl px-8 py-7 flex flex-col gap-4">
+    <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
     <input type="hidden" name="form_action" value="dept_create">
     <input type="hidden" name="record_id" value="">
     <div>
@@ -407,6 +439,19 @@ $lbl = 'text-[11px] font-semibold uppercase tracking-wider text-on-surface';
       <button type="submit" class="js-submit h-10 rounded-lg bg-primary text-white text-[14px] font-medium hover:bg-[#00225c]">Create Department</button>
     </div>
   </form>
+</div>
+
+<!-- Hộp thoại xác nhận Xóa / Đổi trạng thái -->
+<div id="confirm-modal" class="js-modal fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
+  <div class="absolute inset-0 bg-black/40" data-close-modal></div>
+  <div class="relative w-full max-w-[400px] bg-white rounded-2xl shadow-xl p-6 flex flex-col gap-4">
+    <h3 id="confirm-title" class="text-[18px] font-bold text-on-surface">Confirm Action</h3>
+    <p id="confirm-msg" class="text-[14px] text-on-surface-variant"></p>
+    <div class="flex justify-end gap-3 pt-2">
+      <button type="button" data-close-modal class="px-4 h-10 rounded-lg text-[14px] font-medium text-on-surface hover:bg-surface-container-low">Cancel</button>
+      <button type="button" id="confirm-ok" class="px-5 h-10 rounded-lg text-white text-[14px] font-medium bg-primary hover:bg-[#00225c]">Confirm</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -460,6 +505,9 @@ $lbl = 'text-[11px] font-semibold uppercase tracking-wider text-on-surface';
     document.querySelectorAll('[data-close-modal]').forEach(function (el) { el.addEventListener('click', closeModals); });
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeModals(); });
 
+    document.querySelectorAll('.js-add-cat').forEach(function (b) {
+      b.addEventListener('click', function () { openModal('cat-modal', 'create', {}); });
+    });
     document.querySelectorAll('.js-edit-cat').forEach(function (b) {
       b.addEventListener('click', function () { openModal('cat-modal', 'update', JSON.parse(b.dataset.record)); });
     });
@@ -487,8 +535,23 @@ $lbl = 'text-[11px] font-semibold uppercase tracking-wider text-on-surface';
       if (p.length) { ev.preventDefault(); const el = f.querySelector('.js-client-error'); el.textContent = p.join(' '); el.classList.remove('hidden'); }
     });
 
+    let pendingForm = null;
+    const confirmModal = document.getElementById('confirm-modal');
     document.querySelectorAll('form.js-confirm').forEach(function (f) {
-      f.addEventListener('submit', function (ev) { if (!window.confirm(f.dataset.confirm)) ev.preventDefault(); });
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        pendingForm = f;
+        document.getElementById('confirm-title').textContent = f.dataset.confirmTitle || 'Confirm Action';
+        document.getElementById('confirm-msg').textContent = f.dataset.confirmMsg || 'Are you sure?';
+        const okBtn = document.getElementById('confirm-ok');
+        okBtn.textContent = f.dataset.confirmBtn || 'Confirm';
+        okBtn.className = 'px-5 h-10 rounded-lg text-white text-[14px] font-medium '
+          + (f.dataset.confirmDanger === '1' ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-[#00225c]');
+        confirmModal.classList.remove('hidden'); confirmModal.classList.add('flex');
+      });
+    });
+    document.getElementById('confirm-ok').addEventListener('click', function () {
+      if (pendingForm) pendingForm.submit();
     });
 
     // ---- Lọc danh mục
