@@ -151,10 +151,10 @@ class AssetModel {
     }
 
     /**
-     * Delete an asset
+     * Soft-delete an asset by setting status to Decommissioned (preserves ticket history)
      */
-    public function delete(int $assetId): bool {
-        $stmt = $this->db->prepare("DELETE FROM assets WHERE asset_id = :id");
+    public function decommission(int $assetId): bool {
+        $stmt = $this->db->prepare("UPDATE assets SET status = 'Decommissioned' WHERE asset_id = :id");
         return $stmt->execute([':id' => $assetId]);
     }
 

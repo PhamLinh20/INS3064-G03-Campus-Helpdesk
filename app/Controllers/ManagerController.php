@@ -435,19 +435,15 @@ class ManagerController extends Controller {
     }
 
     /**
-     * Delete an asset
+     * Soft-delete (decommission) an asset to preserve maintenance history
      * URL: /manager/deleteAsset/{id}
      */
     public function deleteAsset($id = 0): void {
         $assetId = (int) $id;
         if ($assetId > 0) {
             $assetModel = $this->model('AssetModel');
-            try {
-                $assetModel->delete($assetId);
-                $_SESSION['flash_success'] = 'Asset deleted successfully.';
-            } catch (Throwable $e) {
-                $_SESSION['flash_error'] = 'Cannot delete this asset because it has linked records.';
-            }
+            $assetModel->decommission($assetId);
+            $_SESSION['flash_success'] = 'Asset has been decommissioned (marked inactive).';
         }
         header('Location: ' . BASE_URL . '/manager/assets');
         exit;
