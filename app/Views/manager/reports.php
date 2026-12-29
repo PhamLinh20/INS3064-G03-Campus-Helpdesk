@@ -9,11 +9,18 @@ require_once APPROOT . '/app/Views/layouts/manager/header.php';
 require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
 
 $current_range   = $current_range ?? 'all';
+$from_date       = $from_date ?? '';
+$to_date         = $to_date ?? '';
 $summary         = $summary ?? [];
 $status_overview = $status_overview ?? [];
 $asset_failures  = $asset_failures ?? [];
 $detailed_rows   = $detailed_rows ?? [];
-$exportCsvUrl    = BASE_URL . '/manager/exportDetailedReport?range=' . urlencode($current_range);
+$exportQuery     = http_build_query(array_filter([
+    'range' => $current_range,
+    'from'  => $current_range === 'custom' ? $from_date : null,
+    'to'    => $current_range === 'custom' ? $to_date : null,
+]));
+$exportCsvUrl    = BASE_URL . '/manager/exportDetailedReport?' . $exportQuery;
 ?>
 
 <div class="pl-64 print:pl-0">
@@ -28,18 +35,31 @@ $exportCsvUrl    = BASE_URL . '/manager/exportDetailedReport?range=' . urlencode
 
       <!-- Filter & Export Bar -->
       <div class="bg-white rounded-2xl border border-slate-200/80 px-5 py-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <form method="GET" action="<?= BASE_URL ?>/manager/reports" class="flex items-center gap-3">
+        <form id="reports-filter-form" method="GET" action="<?= BASE_URL ?>/manager/reports" class="flex flex-wrap items-center gap-3">
           <span class="text-xs font-semibold text-slate-500">Date range:</span>
           <div class="relative inline-flex items-center">
             <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[16px] pointer-events-none">calendar_today</span>
-            <select name="range" onchange="this.form.submit()"
+            <select id="rep-range-select" name="range"
                     class="appearance-none pl-9 pr-8 py-2 bg-slate-50 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:border-[#0B2A5B]">
               <option value="all" <?= $current_range === 'all' ? 'selected' : '' ?>>All Time</option>
-              <option value="week" <?= $current_range === 'week' ? 'selected' : '' ?>>Last 7 Days</option>
-              <option value="month" <?= $current_range === 'month' ? 'selected' : '' ?>>Last 30 Days</option>
-              <option value="quarter" <?= $current_range === 'quarter' ? 'selected' : '' ?>>Last 90 Days</option>
+              <option value="week" <?= $current_range === 'week' ? 'selected' : '' ?>>Last 7 Days (Week)</option>
+              <option value="month" <?= $current_range === 'month' ? 'selected' : '' ?>>Last 30 Days (Month)</option>
+              <option value="quarter" <?= $current_range === 'quarter' ? 'selected' : '' ?>>Last 90 Days (Semester)</option>
+              <option value="custom" <?= $current_range === 'custom' ? 'selected' : '' ?>>Custom Range...</option>
             </select>
             <span class="material-symbols-outlined absolute right-2.5 text-slate-400 text-[16px] pointer-events-none">expand_more</span>
+          </div>
+
+          <!-- Custom Date Inputs (visible only when Custom Range is selected) -->
+          <div id="custom-date-inputs" class="<?= $current_range === 'custom' ? 'flex' : 'hidden' ?> flex-wrap items-center gap-2">
+            <input type="date" name="from" value="<?= htmlspecialchars($from_date) ?>"
+                   class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none focus:border-[#0B2A5B]">
+            <span class="text-xs text-slate-400">to</span>
+            <input type="date" name="to" value="<?= htmlspecialchars($to_date) ?>"
+                   class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none focus:border-[#0B2A5B]">
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-[#0B2A5B] hover:bg-[#071B3D] text-white text-xs font-semibold cursor-pointer transition">
+              Apply
+            </button>
           </div>
         </form>
 
@@ -268,6 +288,23 @@ $exportCsvUrl    = BASE_URL . '/manager/exportDetailedReport?range=' . urlencode
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script>
   (function () {
+    const rangeSelect = document.getElementById('rep-range-select');
+    const customBox   = document.getElementById('custom-date-inputs');
+    const filterForm  = document.getElementById('reports-filter-form');
+
+    if (rangeSelect && customBox && filterForm) {
+      rangeSelect.addEventListener('change', function () {
+        if (this.value === 'custom') {
+          customBox.classList.remove('hidden');
+          customBox.classList.add('flex');
+        } else {
+          customBox.classList.add('hidden');
+          customBox.classList.remove('flex');
+          filterForm.submit();
+        }
+      });
+    }
+
     const btn = document.getElementById('rep-export-btn');
     const menu = document.getElementById('rep-export-menu');
     if (btn && menu) {

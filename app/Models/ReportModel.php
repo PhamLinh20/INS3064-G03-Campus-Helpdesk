@@ -15,7 +15,12 @@ class ReportModel {
         $this->db = Database::getConnection();
     }
 
-    private function buildDateClause(string $range, string $alias = 't'): string {
+    private function buildDateClause(string $range, ?string $from = null, ?string $to = null, string $alias = 't'): string {
+        if ($range === 'custom' && $from && $to && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
+            $safeFrom = $this->db->quote($from . ' 00:00:00');
+            $safeTo   = $this->db->quote($to . ' 23:59:59');
+            return "{$alias}.created_at BETWEEN {$safeFrom} AND {$safeTo}";
+        }
         if ($range === 'week') {
             return "{$alias}.created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
         }
@@ -31,8 +36,8 @@ class ReportModel {
     /**
      * Get 4 KPI summary cards (Total, SLA Compliance, CSAT, Overdue & Escalations)
      */
-    public function getSummaryMetrics(string $range = 'all'): array {
-        $w = $this->buildDateClause($range, 't');
+    public function getSummaryMetrics(string $range = 'all', ?string $from = null, ?string $to = null): array {
+        $w = $this->buildDateClause($range, $from, $to, 't');
 
         // 1. Ticket counts by group
         $tRow = $this->db->query(
@@ -98,8 +103,8 @@ class ReportModel {
     /**
      * Maintenance Overview: ticket count grouped by status
      */
-    public function getTicketsByStatus(string $range = 'all'): array {
-        $w = $this->buildDateClause($range, 't');
+    public function getTicketsByStatus(string $range = 'all', ?string $from = null, ?string $to = null): array {
+        $w = $this->buildDateClause($range, $from, $to, 't');
         $statuses = [
             'Pending'     => 0,
             'Assigned'    => 0,
@@ -124,8 +129,8 @@ class ReportModel {
     /**
      * Asset Failure Analysis: top categories / assets by incident count
      */
-    public function getAssetFailureAnalysis(string $range = 'all'): array {
-        $w = $this->buildDateClause($range, 't');
+    public function getAssetFailureAnalysis(string $range = 'all', ?string $from = null, ?string $to = null): array {
+        $w = $this->buildDateClause($range, $from, $to, 't');
         $sql = "SELECT
                     COALESCE(a.asset_name, tc.category_name) AS label,
                     COUNT(t.ticket_id) AS cnt
@@ -142,8 +147,8 @@ class ReportModel {
     /**
      * Detailed Ticket Report table & CSV export
      */
-    public function getDetailedTicketReport(string $range = 'all'): array {
-        $w = $this->buildDateClause($range, 't');
+    public function getDetailedTicketReport(string $range = 'all', ?string $from = null, ?string $to = null): array {
+        $w = $this->buildDateClause($range, $from, $to, 't');
         $sql = "SELECT t.ticket_code, t.title, t.priority, t.status, t.created_at, t.resolved_at,
                        c.room_number, c.building,
                        tc.category_name,

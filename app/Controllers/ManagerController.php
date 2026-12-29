@@ -267,21 +267,25 @@ class ManagerController extends Controller {
      */
     public function reports(): void {
         $range = $_GET['range'] ?? 'all';
-        if (!in_array($range, ['all', 'week', 'month', 'quarter'], true)) {
+        if (!in_array($range, ['all', 'week', 'month', 'quarter', 'custom'], true)) {
             $range = 'all';
         }
+        $fromDate = trim($_GET['from'] ?? '');
+        $toDate   = trim($_GET['to'] ?? '');
 
         $reportModel    = $this->model('ReportModel');
-        $summary        = $reportModel->getSummaryMetrics($range);
-        $statusOverview = $reportModel->getTicketsByStatus($range);
-        $assetFailures  = $reportModel->getAssetFailureAnalysis($range);
-        $detailedRows   = $reportModel->getDetailedTicketReport($range);
+        $summary        = $reportModel->getSummaryMetrics($range, $fromDate ?: null, $toDate ?: null);
+        $statusOverview = $reportModel->getTicketsByStatus($range, $fromDate ?: null, $toDate ?: null);
+        $assetFailures  = $reportModel->getAssetFailureAnalysis($range, $fromDate ?: null, $toDate ?: null);
+        $detailedRows   = $reportModel->getDetailedTicketReport($range, $fromDate ?: null, $toDate ?: null);
 
         $this->view('manager/reports', [
             'page_title'         => 'Reports & Analytics - Campus Helpdesk',
             'breadcrumb_current' => 'Reports & Analytics',
             'current_nav'        => 'reports',
             'current_range'      => $range,
+            'from_date'          => $fromDate,
+            'to_date'            => $toDate,
             'summary'            => $summary,
             'status_overview'    => $statusOverview,
             'asset_failures'     => $assetFailures,
@@ -295,12 +299,14 @@ class ManagerController extends Controller {
      */
     public function exportDetailedReport(): void {
         $range = $_GET['range'] ?? 'all';
-        if (!in_array($range, ['all', 'week', 'month', 'quarter'], true)) {
+        if (!in_array($range, ['all', 'week', 'month', 'quarter', 'custom'], true)) {
             $range = 'all';
         }
+        $fromDate = trim($_GET['from'] ?? '');
+        $toDate   = trim($_GET['to'] ?? '');
 
         $reportModel = $this->model('ReportModel');
-        $rows        = $reportModel->getDetailedTicketReport($range);
+        $rows        = $reportModel->getDetailedTicketReport($range, $fromDate ?: null, $toDate ?: null);
 
         $filename = 'campus_helpdesk_detailed_tickets_' . date('Y-m-d') . '.csv';
         header('Content-Type: text/csv; charset=utf-8');
