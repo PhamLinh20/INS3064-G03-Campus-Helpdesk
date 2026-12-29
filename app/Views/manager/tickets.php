@@ -364,70 +364,90 @@ $statusMap = [
 </div>
 
 <!-- MODAL 1: Approve & Assign -->
-<div id="approve-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4">
-  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-7 relative">
-    <h2 id="approve-modal-title" class="text-2xl font-extrabold text-[#0B2A5B]">Approve &amp; Assign</h2>
-    <p class="text-sm text-slate-500 mt-1">Review maintenance request and assign a technician.</p>
-
-    <!-- Soft Blue Summary Card -->
-    <div class="mt-5 p-4 rounded-2xl bg-[#EBF6FF] grid grid-cols-2 gap-3 text-sm">
+<div id="approve-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 w-full max-w-xl overflow-hidden">
+    <!-- Modal Header -->
+    <div class="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between bg-white">
       <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Equipment</div>
-        <div id="ap-title" class="font-semibold text-slate-900 mt-0.5"></div>
+        <div class="flex items-center gap-2">
+          <h2 id="approve-modal-title" class="text-lg font-bold text-[#0B2A5B]">Approve &amp; Assign</h2>
+          <span id="ap-code-badge" class="px-2 py-0.5 rounded-md bg-blue-50 text-[#1E4FA3] font-mono text-xs font-bold"></span>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">Review request details, select a technician, and confirm SLA deadline.</p>
       </div>
-      <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Room</div>
-        <div id="ap-room" class="font-semibold text-slate-900 mt-0.5"></div>
-      </div>
-      <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Priority</div>
-        <div id="ap-priority" class="mt-1"></div>
-      </div>
-      <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Status</div>
-        <div id="ap-status" class="font-semibold text-slate-800 mt-0.5"></div>
-      </div>
-      <div class="col-span-2">
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Description</div>
-        <div id="ap-desc" class="text-slate-700 mt-0.5"></div>
-      </div>
+      <button type="button" onclick="closeModal('approve-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
     </div>
 
-    <form id="approve-form" method="POST" action="<?= BASE_URL ?>/manager/approveTicket" class="mt-5 space-y-4">
+    <form id="approve-form" method="POST" action="<?= BASE_URL ?>/manager/approveTicket">
       <input type="hidden" name="ticket_id" id="ap-ticket-id">
       <input type="hidden" name="return_tab" id="ap-return-tab" value="pending">
 
-      <!-- Suggested Technicians -->
-      <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Suggested Technicians</div>
-        <div id="suggested-techs" class="flex flex-wrap gap-2"></div>
+      <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+        <!-- Request Summary Card -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3 text-sm">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Equipment / Issue</div>
+              <div id="ap-title" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Location</div>
+              <div id="ap-room" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Priority</div>
+              <div id="ap-priority" class="mt-0.5"></div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Current Status</div>
+              <div id="ap-status" class="font-semibold text-slate-700 mt-0.5 text-xs"></div>
+            </div>
+          </div>
+          <div class="pt-2.5 border-t border-slate-200/70">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Description</div>
+            <div id="ap-desc" class="text-xs text-slate-600 mt-1 leading-relaxed"></div>
+          </div>
+        </div>
+
+        <!-- Suggested Technicians -->
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Suggested Technicians</div>
+          <div id="suggested-techs" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Manual Select Technician + SLA Deadline (2-column grid) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5" for="ap-tech-select">Assign Technician *</label>
+            <select id="ap-tech-select" name="technician_id" required
+                    class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10">
+              <option value="">Select technician...</option>
+              <?php foreach ($technicians as $tech): ?>
+                <option value="<?= (int) $tech['user_id'] ?>">
+                  <?= htmlspecialchars($tech['full_name']) ?> (<?= (int) $tech['active_tasks'] ?> active)
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5" for="ap-deadline">SLA Deadline *</label>
+            <input type="datetime-local" id="ap-deadline" name="sla_deadline" required
+                   class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-[#0B2A5B] focus:ring-2 focus:ring-[#0B2A5B]/10">
+          </div>
+        </div>
+        <p id="ap-sla-hint" class="text-xs text-slate-500 -mt-3 flex items-center gap-1"></p>
       </div>
 
-      <!-- Manual Select Technician -->
-      <div>
-        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5" for="ap-tech-select">Or Manually Select Technicians *</label>
-        <select id="ap-tech-select" name="technician_id" required
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-[#0B2A5B]">
-          <option value="">Select from all technicians...</option>
-          <?php foreach ($technicians as $tech): ?>
-            <option value="<?= (int) $tech['user_id'] ?>">
-              <?= htmlspecialchars($tech['full_name']) ?> (<?= htmlspecialchars($tech['department_name'] ?? 'General') ?> — <?= (int) $tech['active_tasks'] ?> active)
-            </option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-
-      <!-- SLA Deadline -->
-      <div>
-        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5" for="ap-deadline">SLA Deadline *</label>
-        <input type="datetime-local" id="ap-deadline" name="sla_deadline" required
-               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 focus:outline-none focus:border-[#0B2A5B]">
-        <p id="ap-sla-hint" class="text-xs text-slate-500 mt-1"></p>
-      </div>
-
-      <div class="pt-2 flex items-center justify-end gap-3">
-        <button type="button" onclick="closeModal('approve-modal')" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
-        <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#168A00] hover:bg-[#127000] text-white text-sm font-bold cursor-pointer shadow-sm">Confirm Approve</button>
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200/80 flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeModal('approve-modal')" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-sm font-semibold text-slate-700 cursor-pointer transition">Cancel</button>
+        <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer shadow-xs transition">
+          <span class="material-symbols-outlined text-[18px]">check_circle</span>
+          <span>Confirm Approve</span>
+        </button>
       </div>
     </form>
   </div>
@@ -512,11 +532,20 @@ $statusMap = [
 
   function openApproveModal(t, returnTab) {
     document.getElementById('approve-modal-title').textContent = returnTab === 'active' ? 'Reassign / Extend SLA' : 'Approve & Assign';
+    document.getElementById('ap-code-badge').textContent = '#' + t.ticket_code;
     document.getElementById('ap-ticket-id').value = t.ticket_id;
     document.getElementById('ap-return-tab').value = returnTab;
     document.getElementById('ap-title').textContent = t.title;
-    document.getElementById('ap-room').textContent = 'Room ' + t.room_number;
-    document.getElementById('ap-priority').innerHTML = `<span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white border border-blue-200 text-blue-700">${t.priority}</span>`;
+    document.getElementById('ap-room').textContent = `Room ${t.room_number} (${t.building})`;
+
+    const pColors = {
+      Critical: 'text-rose-600 bg-rose-50 border-rose-200',
+      High:     'text-orange-600 bg-orange-50 border-orange-200',
+      Medium:   'text-amber-600 bg-amber-50 border-amber-200',
+      Low:      'text-slate-600 bg-slate-100 border-slate-200'
+    };
+    const pCls = pColors[t.priority] || pColors.Medium;
+    document.getElementById('ap-priority').innerHTML = `<span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold border ${pCls}">${t.priority}</span>`;
     document.getElementById('ap-status').textContent = (t.status || 'Pending').replace('_', ' ');
     document.getElementById('ap-desc').textContent = t.description || 'No description provided.';
 
@@ -525,29 +554,51 @@ $statusMap = [
     const suggested = new Date(Date.now() + mins * 60000);
     document.getElementById('ap-deadline').value = toDatetimeLocal(suggested);
     const hours = (mins / 60).toFixed(mins % 60 === 0 ? 0 : 1);
-    document.getElementById('ap-sla-hint').textContent = `Suggested SLA: ${hours}h (${mins} mins) for ${t.category_name}.`;
+    document.getElementById('ap-sla-hint').innerHTML = `<span class="material-symbols-outlined text-[14px] text-slate-400">info</span> Suggested SLA: <strong>${hours}h</strong> (${mins} mins) for ${t.category_name}.`;
 
-    // Render Suggested Technicians (same department)
+    // Render Suggested Technicians (same department) as clickable mini cards
     const box = document.getElementById('suggested-techs');
     const matched = ALL_TECHS.filter(tech => String(tech.department_id) === String(t.department_id));
     if (matched.length === 0) {
-      box.innerHTML = '<span class="text-xs text-slate-500">No department-specific technicians found. Select manually below.</span>';
+      box.innerHTML = '<span class="text-xs text-slate-500 col-span-2">No department-specific technicians found. Select manually below.</span>';
     } else {
-      box.innerHTML = matched.map(tech =>
-        `<button type="button" onclick="selectTech(${tech.user_id})"
-                 class="px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-[#0B2A5B] cursor-pointer transition">
-           ${tech.full_name} (${tech.active_tasks} active)
-         </button>`
-      ).join('');
+      box.innerHTML = matched.map(tech => {
+        const parts = tech.full_name.trim().split(/\s+/);
+        const init = (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : tech.full_name.slice(0, 2)).toUpperCase();
+        return `<button type="button" data-tech-id="${tech.user_id}" onclick="selectTech(${tech.user_id})"
+                 class="suggested-tech-card flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-white hover:border-[#0B2A5B] hover:bg-blue-50/40 text-left cursor-pointer transition">
+           <div class="w-8 h-8 rounded-full bg-blue-100 text-[#0B2A5B] text-xs font-bold flex items-center justify-center shrink-0">${init}</div>
+           <div class="min-w-0 flex-1">
+             <div class="text-xs font-semibold text-slate-900 truncate">${tech.full_name}</div>
+             <div class="text-[11px] text-slate-500">${tech.active_tasks} active task(s)</div>
+           </div>
+         </button>`;
+      }).join('');
     }
 
     document.getElementById('ap-tech-select').value = t.technician_id || '';
+    highlightSelectedTech(t.technician_id || '');
     document.getElementById('approve-modal').classList.remove('hidden');
+  }
+
+  function highlightSelectedTech(id) {
+    document.querySelectorAll('.suggested-tech-card').forEach(btn => {
+      const isMatch = String(btn.getAttribute('data-tech-id')) === String(id);
+      btn.classList.toggle('border-[#0B2A5B]', isMatch);
+      btn.classList.toggle('bg-blue-50/70', isMatch);
+      btn.classList.toggle('ring-2', isMatch);
+      btn.classList.toggle('ring-[#0B2A5B]/20', isMatch);
+    });
   }
 
   function selectTech(id) {
     document.getElementById('ap-tech-select').value = id;
+    highlightSelectedTech(id);
   }
+
+  document.getElementById('ap-tech-select').addEventListener('change', function () {
+    highlightSelectedTech(this.value);
+  });
 
   function openRejectModal(t) {
     document.getElementById('rj-ticket-id').value = t.ticket_id;
