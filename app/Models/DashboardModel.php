@@ -94,7 +94,7 @@ class DashboardModel {
     /**
      * Real SLA compliance rate (%) based on current ticket assignments
      */
-    public function getSlaComplianceRate(string $range = 'all', int $deptId = 0): float {
+    public function getSlaComplianceRate(string $range = 'all', int $deptId = 0): ?float {
         [$where, $params] = $this->buildTicketFilter($range, $deptId);
         $sql = "SELECT
                     COUNT(*) AS total_assigned,
@@ -112,7 +112,7 @@ class DashboardModel {
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         $total = (int) ($row['total_assigned'] ?? 0);
         if ($total === 0) {
-            return 100.0;
+            return null;
         }
         return round(((int) ($row['on_time_count'] ?? 0) / $total) * 100, 1);
     }

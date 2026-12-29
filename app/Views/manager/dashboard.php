@@ -150,11 +150,13 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
           </div>
           <div class="mt-2.5">
             <div class="flex items-baseline gap-2.5">
-              <span class="text-2xl font-bold text-slate-900 leading-none"><?= htmlspecialchars((string)$slaRate) ?>%</span>
+              <span class="text-2xl font-bold <?= $slaRate === null ? 'text-slate-400' : 'text-slate-900' ?> leading-none">
+                <?= $slaRate === null ? 'N/A' : htmlspecialchars((string)$slaRate) . '%' ?>
+              </span>
               <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">Target &ge;95%</span>
             </div>
             <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
-              <div class="bg-emerald-500 h-full rounded-full" style="width: <?= min(100, $slaRate) ?>%;"></div>
+              <div class="bg-emerald-500 h-full rounded-full" style="width: <?= $slaRate === null ? 0 : min(100, $slaRate) ?>%;"></div>
             </div>
           </div>
         </div>

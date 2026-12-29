@@ -117,7 +117,10 @@ $exportCsvUrl    = BASE_URL . '/manager/exportDetailedReport?' . $exportQuery;
               <span class="material-symbols-outlined text-[18px]">verified_user</span>
             </div>
           </div>
-          <div class="mt-3 text-3xl font-bold text-[#0B2A5B]"><?= htmlspecialchars((string) ($summary['sla_rate'] ?? 0)) ?>%</div>
+          <?php $slaVal = $summary['sla_rate'] ?? null; ?>
+          <div class="mt-3 text-3xl font-bold <?= $slaVal === null ? 'text-slate-400' : 'text-[#0B2A5B]' ?>">
+            <?= $slaVal === null ? 'N/A' : htmlspecialchars((string) $slaVal) . '%' ?>
+          </div>
           <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span><?= (int) ($summary['on_time'] ?? 0) ?>/<?= (int) ($summary['total_assigned'] ?? 0) ?> within SLA</span>
             <span class="material-symbols-outlined text-[16px] text-emerald-600">check_circle</span>

@@ -82,7 +82,7 @@ class ReportModel {
         $onTime        = (int) ($slaRow['on_time_cnt'] ?? 0);
         $overdue       = (int) ($slaRow['overdue_cnt'] ?? 0);
         $rejected      = (int) ($slaRow['rejected_cnt'] ?? 0);
-        $slaRate       = $totalAssigned > 0 ? round(($onTime / $totalAssigned) * 100, 1) : 100.0;
+        $slaRate       = $totalAssigned > 0 ? round(($onTime / $totalAssigned) * 100, 1) : null;
 
         return [
             'total'          => $total,
