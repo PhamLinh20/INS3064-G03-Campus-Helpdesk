@@ -104,10 +104,10 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
           </div>
         </div>
 
-        <!-- Card 2: SLA COMPLIANCE -->
-        <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col justify-between border border-slate-200/80">
+        <!-- Card 2: ON-TIME RATE (SLA) -->
+        <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col justify-between border border-slate-200/80" title="SLA (Service Level Agreement): Percentage of assigned tickets handled within deadline">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">SLA COMPLIANCE</span>
+            <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">ON-TIME RATE (SLA)</span>
             <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]">verified_user</span>
             </div>
@@ -123,10 +123,10 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
           </div>
         </div>
 
-        <!-- Card 3: CSAT SCORE -->
-        <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col justify-between border border-slate-200/80">
+        <!-- Card 3: USER RATING (CSAT) -->
+        <div class="bg-white rounded-xl p-4 shadow-xs flex flex-col justify-between border border-slate-200/80" title="CSAT (Customer Satisfaction): Average 1-5 star rating from user surveys">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">CSAT SCORE</span>
+            <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">USER RATING (CSAT)</span>
             <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]">star</span>
             </div>
@@ -281,8 +281,8 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
           <div>
             <div class="flex items-start justify-between mb-4">
               <div>
-                <h3 class="font-bold text-[17px] text-on-surface">SLA by Department</h3>
-                <p class="text-xs text-on-surface-variant mt-0.5">Weekly performance and CSAT review</p>
+                <h3 class="font-bold text-[17px] text-on-surface">Performance by Department</h3>
+                <p class="text-xs text-on-surface-variant mt-0.5">On-time rate (SLA) &amp; average user rating (CSAT)</p>
               </div>
               <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[18px]">account_tree</span>
@@ -291,20 +291,27 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
 
             <!-- List of Real Departments in Database -->
             <div class="flex flex-col divide-y divide-surface-variant/20">
-              <?php foreach ($departmentsList as $dept): ?>
+              <?php foreach ($departmentsList as $dept):
+                $slaVal = $dept['sla'];
+                $slaNum = is_numeric(str_replace('%', '', $slaVal)) ? (float) str_replace('%', '', $slaVal) : null;
+                $slaColor = $slaNum === null ? 'text-slate-400' : ($slaNum >= 80 ? 'text-emerald-600' : ($slaNum >= 50 ? 'text-amber-600' : 'text-rose-600'));
+                $csatVal = $dept['csat'];
+              ?>
                 <div class="py-3.5 flex items-center justify-between">
                   <div>
                     <h4 class="font-semibold text-body-default text-on-surface"><?= htmlspecialchars($dept['department_name']) ?></h4>
                     <p class="text-[11px] text-on-surface-variant mt-0.5"><?= (int) ($dept['total_tickets'] ?? 0) ?> ticket(s)</p>
                   </div>
                   <div class="flex items-center gap-6 text-right">
-                    <div>
-                      <span class="block font-bold text-sm text-emerald-600 leading-tight"><?= htmlspecialchars($dept['sla']) ?></span>
-                      <span class="text-[11px] text-on-surface-variant leading-tight">SLA</span>
+                    <div title="Percentage of tickets handled within SLA deadline">
+                      <span class="block font-bold text-sm <?= $slaColor ?> leading-tight"><?= htmlspecialchars($slaVal) ?></span>
+                      <span class="text-[11px] text-on-surface-variant leading-tight">On-time</span>
                     </div>
-                    <div>
-                      <span class="block font-bold text-sm text-amber-500 leading-tight"><?= htmlspecialchars($dept['csat']) ?> &#11088;</span>
-                      <span class="text-[11px] text-on-surface-variant leading-tight">CSAT</span>
+                    <div title="Average user satisfaction rating (1-5 stars)">
+                      <span class="block font-bold text-sm <?= $csatVal === 'N/A' ? 'text-slate-400' : 'text-amber-500' ?> leading-tight">
+                        <?= htmlspecialchars($csatVal) ?><?= $csatVal !== 'N/A' ? ' &#11088;' : '' ?>
+                      </span>
+                      <span class="text-[11px] text-on-surface-variant leading-tight">Rating</span>
                     </div>
                   </div>
                 </div>
