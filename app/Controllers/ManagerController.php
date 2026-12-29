@@ -341,4 +341,115 @@ class ManagerController extends Controller {
         fclose($out);
         exit;
     }
+
+    /**
+     * Page 3: Classroom Management -> All Assets Tab (Full CRUD)
+     * URL: /manager/assets
+     */
+    public function assets(): void {
+        $assetModel = $this->model('AssetModel');
+
+        $search      = trim($_GET['q'] ?? '');
+        $categoryId  = (int) ($_GET['category_id'] ?? 0);
+        $classroomId = (int) ($_GET['classroom_id'] ?? 0);
+        $status      = trim($_GET['status'] ?? '');
+
+        $stats      = $assetModel->getSummaryStats();
+        $assets     = $assetModel->getAll($search, $categoryId, $classroomId, $status);
+        $classrooms = $assetModel->getClassrooms();
+        $categories = $assetModel->getCategories();
+
+        $flashSuccess = $_SESSION['flash_success'] ?? null;
+        $flashError   = $_SESSION['flash_error'] ?? null;
+        unset($_SESSION['flash_success'], $_SESSION['flash_error']);
+
+        $this->view('manager/assets', [
+            'page_title'         => 'All Assets - Classroom Management',
+            'breadcrumb_current' => 'Classrooms Management',
+            'current_nav'        => 'classrooms',
+            'stats'              => $stats,
+            'assets'             => $assets,
+            'classrooms'         => $classrooms,
+            'categories'         => $categories,
+            'search'             => $search,
+            'filter_category'    => $categoryId,
+            'filter_classroom'   => $classroomId,
+            'filter_status'      => $status,
+            'flash_success'      => $flashSuccess,
+            'flash_error'        => $flashError,
+        ]);
+    }
+
+    /**
+     * Create or Update an asset
+     * URL: /manager/saveAsset
+     */
+    public function saveAsset(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . BASE_URL . '/manager/assets');
+            exit;
+        }
+
+        $assetModel  = $this->model('AssetModel');
+        $assetId     = (int) ($_POST['asset_id'] ?? 0);
+        $assetCode   = strtoupper(trim($_POST['asset_code'] ?? ''));
+        $assetName   = trim($_POST['asset_name'] ?? '');
+        $classroomId = (int) ($_POST['classroom_id'] ?? 0);
+        $categoryId  = (int) ($_POST['category_id'] ?? 0);
+        $status      = trim($_POST['status'] ?? 'Active');
+
+        $allowedStatuses = ['Active', 'Faulty', 'Under_Repair', 'Decommissioned'];
+
+        if ($assetCode === '' || $assetName === '' || $classroomId <= 0 || $categoryId <= 0) {
+            $_SESSION['flash_error'] = 'Please fill in all required asset fields.';
+            header('Location: ' . BASE_URL . '/manager/assets');
+            exit;
+        }
+        if (!in_array($status, $allowedStatuses, true)) {
+            $status = 'Active';
+        }
+        if ($assetModel->codeExists($assetCode, $assetId)) {
+            $_SESSION['flash_error'] = "Asset code '{$assetCode}' already exists.";
+            header('Location: ' . BASE_URL . '/manager/assets');
+            exit;
+        }
+
+        $payload = [
+            'asset_code'   => $assetCode,
+            'asset_name'   => $assetName,
+            'classroom_id' => $classroomId,
+            'category_id'  => $categoryId,
+            'status'       => $status,
+        ];
+
+        if ($assetId > 0) {
+            $assetModel->update($assetId, $payload);
+            $_SESSION['flash_success'] = "Asset {$assetCode} updated successfully.";
+        } else {
+            $assetModel->create($payload);
+            $_SESSION['flash_success'] = "Asset {$assetCode} created successfully.";
+        }
+
+        header('Location: ' . BASE_URL . '/manager/assets');
+        exit;
+    }
+
+    /**
+     * Delete an asset
+     * URL: /manager/deleteAsset/{id}
+     */
+    public function deleteAsset($id = 0): void {
+        $assetId = (int) $id;
+        if ($assetId > 0) {
+            $assetModel = $this->model('AssetModel');
+            try {
+                $assetModel->delete($assetId);
+                $_SESSION['flash_success'] = 'Asset deleted successfully.';
+            } catch (Throwable $e) {
+                $_SESSION['flash_error'] = 'Cannot delete this asset because it has linked records.';
+            }
+        }
+        header('Location: ' . BASE_URL . '/manager/assets');
+        exit;
+    }
 }
