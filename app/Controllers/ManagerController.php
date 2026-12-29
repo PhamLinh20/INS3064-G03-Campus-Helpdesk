@@ -11,16 +11,23 @@ class ManagerController extends Controller {
     }
 
     public function dashboard(): void {
-        $totalTickets    = $this->dashboardModel->getTotalTickets();
-        $openTickets     = $this->dashboardModel->getOpenTicketsCount();
-        $slaRate         = $this->dashboardModel->getSlaComplianceRate();
-        $csatStats       = $this->dashboardModel->getCsatStats();
-        $techCount       = $this->dashboardModel->getActiveTechnicianCount();
+        $range  = $_GET['range'] ?? 'all';
+        if (!in_array($range, ['all', 'week', 'month', 'quarter'], true)) {
+            $range = 'all';
+        }
+        $deptId = (int) ($_GET['dept_id'] ?? 0);
+
+        $allDepartments  = $this->dashboardModel->getAllActiveDepartments();
+        $totalTickets    = $this->dashboardModel->getTotalTickets($range, $deptId);
+        $openTickets     = $this->dashboardModel->getOpenTicketsCount($range, $deptId);
+        $slaRate         = $this->dashboardModel->getSlaComplianceRate($range, $deptId);
+        $csatStats       = $this->dashboardModel->getCsatStats($range, $deptId);
+        $techCount       = $this->dashboardModel->getActiveTechnicianCount($deptId);
         $techRatio       = $techCount > 0 ? round($totalTickets / $techCount, 1) : 0;
-        $timeSlots       = $this->dashboardModel->getIncidentsByTimeSlot();
-        $causeBreakdown  = $this->dashboardModel->getBreakdownByCause();
-        $departmentsList = $this->dashboardModel->getDepartmentsWithMetrics();
-        $latestFeedback  = $this->dashboardModel->getLatestFeedback();
+        $timeSlots       = $this->dashboardModel->getIncidentsByTimeSlot($range, $deptId);
+        $causeBreakdown  = $this->dashboardModel->getBreakdownByCause($range, $deptId);
+        $departmentsList = $this->dashboardModel->getDepartmentsWithMetrics($range, $deptId);
+        $latestFeedback  = $this->dashboardModel->getLatestFeedback($range, $deptId);
 
         $data = [
             'page_title'         => 'Manager Dashboard - Campus Helpdesk',
@@ -28,6 +35,9 @@ class ManagerController extends Controller {
             'current_nav'        => 'dashboard',
             'user_name'          => $_SESSION['full_name'] ?? 'Manager',
             'role'               => 'Manager',
+            'current_range'      => $range,
+            'current_dept_id'    => $deptId,
+            'allDepartments'     => $allDepartments,
             'totalTickets'       => $totalTickets,
             'openTickets'        => $openTickets,
             'slaRate'            => $slaRate,
@@ -42,6 +52,59 @@ class ManagerController extends Controller {
         ];
 
         $this->view('manager/dashboard', $data);
+    }
+
+    /**
+     * Export Dashboard summary & department metrics to CSV (Excel-compatible)
+     * URL: /manager/exportDashboardReport
+     */
+    public function exportDashboardReport(): void {
+        $range  = $_GET['range'] ?? 'all';
+        if (!in_array($range, ['all', 'week', 'month', 'quarter'], true)) {
+            $range = 'all';
+        }
+        $deptId = (int) ($_GET['dept_id'] ?? 0);
+
+        $totalTickets    = $this->dashboardModel->getTotalTickets($range, $deptId);
+        $openTickets     = $this->dashboardModel->getOpenTicketsCount($range, $deptId);
+        $slaRate         = $this->dashboardModel->getSlaComplianceRate($range, $deptId);
+        $csatStats       = $this->dashboardModel->getCsatStats($range, $deptId);
+        $techCount       = $this->dashboardModel->getActiveTechnicianCount($deptId);
+        $departmentsList = $this->dashboardModel->getDepartmentsWithMetrics($range, $deptId);
+        $causeBreakdown  = $this->dashboardModel->getBreakdownByCause($range, $deptId);
+
+        $filename = 'campus_helpdesk_report_' . date('Y-m-d') . '.csv';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+
+        $out = fopen('php://output', 'w');
+        // UTF-8 BOM for proper Excel encoding
+        fwrite($out, "\xEF\xBB\xBF");
+
+        fputcsv($out, ['CAMPUS HELPDESK - DASHBOARD REPORT', 'Generated: ' . date('Y-m-d H:i')]);
+        fputcsv($out, ['Date Range', strtoupper($range), 'Department ID', $deptId > 0 ? $deptId : 'ALL']);
+        fputcsv($out, []);
+
+        fputcsv($out, ['KPI SUMMARY']);
+        fputcsv($out, ['Total Tickets', 'Open Tickets', 'On-Time Rate (SLA)', 'User Rating (CSAT)', 'Reviews', 'Active Technicians']);
+        fputcsv($out, [$totalTickets, $openTickets, $slaRate . '%', $csatStats['avg'] . ' / 5.0', $csatStats['count'], $techCount]);
+        fputcsv($out, []);
+
+        fputcsv($out, ['PERFORMANCE BY DEPARTMENT']);
+        fputcsv($out, ['Department Code', 'Department Name', 'Total Tickets', 'On-Time Rate (SLA)', 'Avg Rating (CSAT)']);
+        foreach ($departmentsList as $d) {
+            fputcsv($out, [$d['department_code'], $d['department_name'], $d['total_tickets'], $d['sla'], $d['csat']]);
+        }
+        fputcsv($out, []);
+
+        fputcsv($out, ['BREAKDOWN BY CAUSE']);
+        fputcsv($out, ['Category', 'Ticket Count', 'Share (%)']);
+        foreach ($causeBreakdown as $c) {
+            fputcsv($out, [$c['category_name'], $c['count'], $c['percent'] . '%']);
+        }
+
+        fclose($out);
+        exit;
     }
 
     /**

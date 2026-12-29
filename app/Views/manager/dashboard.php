@@ -43,45 +43,81 @@ require_once APPROOT . '/app/Views/layouts/manager/header.php';
 require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
 ?>
 
-<div class="pl-64">
-  <main class="relative pt-20 pb-8 px-8 w-full min-h-screen bg-[#F1F5F9]">
-    <div class="max-w-[1400px] mx-auto flex flex-col w-full gap-5">
+<div class="pl-64 print:pl-0">
+  <main class="relative pt-20 pb-8 px-8 w-full min-h-screen bg-[#F1F5F9] print:bg-white print:pt-4">
+    <div id="dashboard-export-area" class="max-w-[1400px] mx-auto flex flex-col w-full gap-5">
 
       <!-- Top Filter & Action Bar -->
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        <!-- Left: Filters (Date range and Department from DB) -->
-        <div class="flex items-center gap-3">
-          <!-- Date Filter Dropdown -->
-          <div class="relative inline-flex items-center gap-2 px-4 py-2 bg-surface-container-lowest rounded-xl border border-surface-variant/40 shadow-sm text-body-default text-on-surface font-medium cursor-pointer hover:bg-surface-container-low transition-colors select-none">
-            <span>This month (October 2026)</span>
-            <span class="material-symbols-outlined text-on-surface-variant text-[18px]">calendar_today</span>
+      <?php
+        $current_range   = $current_range ?? 'all';
+        $current_dept_id = (int) ($current_dept_id ?? 0);
+        $allDepartments  = $allDepartments ?? $departmentsList;
+        $exportUrl       = BASE_URL . '/manager/exportDashboardReport?range=' . urlencode($current_range) . '&dept_id=' . $current_dept_id;
+      ?>
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 print:hidden">
+        <!-- Left: Styled Filter Controls -->
+        <form method="GET" action="<?= BASE_URL ?>/manager/dashboard" class="flex flex-wrap items-center gap-2.5">
+          <!-- Date Range -->
+          <div class="relative inline-flex items-center">
+            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[16px] pointer-events-none">calendar_today</span>
+            <select name="range" onchange="this.form.submit()"
+                    class="appearance-none pl-9 pr-8 py-2 bg-white rounded-xl border border-slate-200/90 shadow-xs text-xs font-semibold text-slate-700 cursor-pointer hover:border-slate-300 focus:outline-none focus:border-[#0B2A5B] transition">
+              <option value="all" <?= $current_range === 'all' ? 'selected' : '' ?>>All Time</option>
+              <option value="week" <?= $current_range === 'week' ? 'selected' : '' ?>>Last 7 Days</option>
+              <option value="month" <?= $current_range === 'month' ? 'selected' : '' ?>>Last 30 Days</option>
+              <option value="quarter" <?= $current_range === 'quarter' ? 'selected' : '' ?>>Last 90 Days</option>
+            </select>
+            <span class="material-symbols-outlined absolute right-2.5 text-slate-400 text-[16px] pointer-events-none">expand_more</span>
           </div>
 
-          <!-- Department Selector (Khớp chính xác các phòng ban trong Database) -->
-          <div class="relative group">
-            <button type="button" class="inline-flex items-center gap-2 px-4 py-2 bg-surface-container-lowest rounded-xl border border-surface-variant/40 shadow-sm text-body-default text-on-surface font-medium cursor-pointer hover:bg-surface-container-low transition-colors select-none">
-              <span>All Departments (<?= count($departmentsList) ?>)</span>
-              <span class="material-symbols-outlined text-on-surface-variant text-[18px]">keyboard_arrow_down</span>
-            </button>
-            <div class="hidden group-hover:block absolute left-0 mt-1 w-56 bg-surface-container-lowest rounded-xl shadow-lg border border-surface-variant/30 py-1.5 z-40">
-              <span class="block px-3.5 py-1.5 text-caption text-on-surface-variant font-semibold uppercase">Departments</span>
-              <?php foreach ($departmentsList as $d): ?>
-                <a href="javascript:void(0)" class="flex items-center justify-between px-3.5 py-2 text-body-default text-on-surface hover:bg-surface-container-low transition-colors">
-                  <span><?= htmlspecialchars($d['department_name']) ?></span>
-                  <span class="text-caption font-semibold text-secondary"><?= htmlspecialchars($d['department_code']) ?></span>
-                </a>
+          <!-- Department -->
+          <div class="relative inline-flex items-center">
+            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[16px] pointer-events-none">apartment</span>
+            <select name="dept_id" onchange="this.form.submit()"
+                    class="appearance-none pl-9 pr-8 py-2 bg-white rounded-xl border border-slate-200/90 shadow-xs text-xs font-semibold text-slate-700 cursor-pointer hover:border-slate-300 focus:outline-none focus:border-[#0B2A5B] transition">
+              <option value="0">All Departments (<?= count($allDepartments) ?>)</option>
+              <?php foreach ($allDepartments as $d): ?>
+                <option value="<?= (int) $d['department_id'] ?>" <?= $current_dept_id === (int) $d['department_id'] ? 'selected' : '' ?>>
+                  <?= htmlspecialchars($d['department_name']) ?>
+                </option>
               <?php endforeach; ?>
-            </div>
+            </select>
+            <span class="material-symbols-outlined absolute right-2.5 text-slate-400 text-[16px] pointer-events-none">expand_more</span>
           </div>
-        </div>
 
-        <!-- Right: Primary Action (Export report) -->
-        <div class="flex items-center">
-          <button type="button" class="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl shadow-sm hover:bg-[#00225c] transition-colors font-body-default font-semibold text-xs cursor-pointer">
+          <?php if ($current_range !== 'all' || $current_dept_id > 0): ?>
+            <a href="<?= BASE_URL ?>/manager/dashboard" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-[#0B2A5B] hover:bg-white transition">
+              <span class="material-symbols-outlined text-[15px]">restart_alt</span>Reset
+            </a>
+          <?php endif; ?>
+        </form>
+
+        <!-- Right: Multi-Format Export Dropdown (CSV / PDF / PNG) -->
+        <div class="relative" id="export-menu-wrapper">
+          <button id="export-menu-btn" type="button"
+                  class="inline-flex items-center gap-2 px-4 py-2 bg-[#0B2A5B] text-white rounded-xl shadow-xs hover:bg-[#071B3D] transition font-semibold text-xs cursor-pointer">
             <span class="material-symbols-outlined text-[17px]">download</span>
             <span>Export report</span>
-            <span class="material-symbols-outlined text-[15px] ml-0.5">keyboard_arrow_down</span>
+            <span class="material-symbols-outlined text-[15px]">expand_more</span>
           </button>
+
+          <div id="export-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-200/80 py-1.5 z-40">
+            <a href="<?= htmlspecialchars($exportUrl) ?>"
+               class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+              <span class="material-symbols-outlined text-[17px] text-emerald-600">table_view</span>
+              <span>Export CSV (Excel)</span>
+            </a>
+            <button type="button" onclick="exportDashboardPDF()"
+                    class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer text-left">
+              <span class="material-symbols-outlined text-[17px] text-rose-600">picture_as_pdf</span>
+              <span>Export PDF</span>
+            </button>
+            <button type="button" onclick="exportDashboardPNG()"
+                    class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition cursor-pointer text-left">
+              <span class="material-symbols-outlined text-[17px] text-blue-600">image</span>
+              <span>Export PNG</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -319,24 +355,28 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
             </div>
           </div>
 
-          <!-- Bottom: Latest Feedback Highlight (Khớp bảng satisfaction_surveys trong Database) -->
+          <!-- Bottom: Latest Feedback Highlight -->
           <div class="mt-6 p-4 rounded-2xl bg-blue-50/70 border border-blue-100/80">
             <div class="flex items-center gap-1.5 mb-1.5">
               <span class="material-symbols-outlined text-amber-600 text-[18px]">reviews</span>
               <span class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">LATEST FEEDBACK HIGHLIGHT</span>
             </div>
-            <p class="text-xs italic text-slate-700 font-medium leading-relaxed mb-2">
-              &ldquo;<?= htmlspecialchars($latestFeedback['comment']) ?>&rdquo;
-            </p>
-            <div class="text-[11px] text-slate-500 flex items-center flex-wrap gap-1">
-              <span class="font-medium text-slate-700"><?= htmlspecialchars($latestFeedback['author']) ?></span>
-              <span>&bull;</span>
-              <span>Ticket: #<?= htmlspecialchars($latestFeedback['ticket_code']) ?></span>
-              <span>&bull;</span>
-              <span><?= htmlspecialchars($latestFeedback['location']) ?></span>
-              <span>&bull;</span>
-              <span class="text-amber-600 font-semibold">Rated <?= htmlspecialchars($latestFeedback['rating']) ?> &#11088;</span>
-            </div>
+            <?php if (!empty($latestFeedback)): ?>
+              <p class="text-xs italic text-slate-700 font-medium leading-relaxed mb-2">
+                &ldquo;<?= htmlspecialchars($latestFeedback['comment']) ?>&rdquo;
+              </p>
+              <div class="text-[11px] text-slate-500 flex items-center flex-wrap gap-1">
+                <span class="font-medium text-slate-700"><?= htmlspecialchars($latestFeedback['author']) ?></span>
+                <span>&bull;</span>
+                <span>Ticket: #<?= htmlspecialchars($latestFeedback['ticket_code']) ?></span>
+                <span>&bull;</span>
+                <span><?= htmlspecialchars($latestFeedback['location']) ?></span>
+                <span>&bull;</span>
+                <span class="text-amber-600 font-semibold">Rated <?= htmlspecialchars($latestFeedback['rating']) ?> &#11088;</span>
+              </div>
+            <?php else: ?>
+              <p class="text-xs text-slate-500">No user feedback recorded for this filter yet.</p>
+            <?php endif; ?>
           </div>
 
         </div>
@@ -346,6 +386,51 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
     </div>
   </main>
 </div>
+
+<style>
+  @media print {
+    header, aside { display: none !important; }
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+  (function () {
+    const btn = document.getElementById('export-menu-btn');
+    const menu = document.getElementById('export-menu-dropdown');
+    if (btn && menu) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        menu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', function (e) {
+        if (!menu.contains(e.target) && !btn.contains(e.target)) {
+          menu.classList.add('hidden');
+        }
+      });
+    }
+  })();
+
+  function exportDashboardPDF() {
+    document.getElementById('export-menu-dropdown').classList.add('hidden');
+    window.print();
+  }
+
+  function exportDashboardPNG() {
+    const menu = document.getElementById('export-menu-dropdown');
+    menu.classList.add('hidden');
+    const target = document.getElementById('dashboard-export-area');
+    if (typeof html2canvas === 'undefined') {
+      alert('PNG export library is still loading. Please try again in a moment.');
+      return;
+    }
+    html2canvas(target, { backgroundColor: '#F1F5F9', scale: 2 }).then(canvas => {
+      const link = document.createElement('a');
+      link.download = 'campus_helpdesk_dashboard_<?= date('Y-m-d') ?>.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+  }
+</script>
 
 <?php
 require_once APPROOT . '/app/Views/layouts/manager/footer.php';
