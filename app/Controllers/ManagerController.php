@@ -180,14 +180,14 @@ class ManagerController extends Controller {
         $returnTab    = $_POST['return_tab'] ?? 'pending';
 
         if ($ticketId <= 0 || $technicianId <= 0 || $slaInput === '') {
-            $_SESSION['flash_error'] = 'Vui lòng chọn Kỹ thuật viên và Hạn hoàn thành (SLA Deadline).';
+            $_SESSION['flash_error'] = 'Please select a technician and SLA deadline.';
             header('Location: ' . BASE_URL . '/manager/tickets?tab=' . urlencode($returnTab));
             exit;
         }
 
         $deadlineTs = strtotime($slaInput);
         if ($deadlineTs === false || $deadlineTs <= time()) {
-            $_SESSION['flash_error'] = 'Hạn hoàn thành (SLA Deadline) phải lớn hơn thời điểm hiện tại.';
+            $_SESSION['flash_error'] = 'SLA deadline must be in the future.';
             header('Location: ' . BASE_URL . '/manager/tickets?tab=' . urlencode($returnTab));
             exit;
         }
@@ -197,7 +197,7 @@ class ManagerController extends Controller {
         $ticket      = $ticketModel->findById($ticketId);
 
         if (!$ticket) {
-            $_SESSION['flash_error'] = 'Không tìm thấy phiếu yêu cầu.';
+            $_SESSION['flash_error'] = 'Ticket not found.';
             header('Location: ' . BASE_URL . '/manager/tickets?tab=' . urlencode($returnTab));
             exit;
         }
@@ -207,12 +207,12 @@ class ManagerController extends Controller {
             // Send notifications to assigned technician and ticket creator (FR-M02)
             $notifModel = $this->model('NotificationModel');
             $code = $ticket['ticket_code'];
-            $notifModel->create($technicianId, "New Task Assigned: {$code}", "Bạn vừa được phân công xử lý sự cố \"{$ticket['title']}\". Hạn SLA: {$slaDeadline}.", 'Assignment', '/technician/tasks');
-            $notifModel->create((int) $ticket['creator_id'], "Ticket Approved: {$code}", "Phiếu báo hỏng \"{$ticket['title']}\" đã được duyệt và phân công kỹ thuật viên.", 'Status_Update', '/user/tickets');
+            $notifModel->create($technicianId, "New Task Assigned: {$code}", "You have been assigned to \"{$ticket['title']}\". SLA Deadline: {$slaDeadline}.", 'Assignment', '/technician/tasks');
+            $notifModel->create((int) $ticket['creator_id'], "Ticket Approved: {$code}", "Your maintenance request \"{$ticket['title']}\" has been approved and assigned to a technician.", 'Status_Update', '/user/tickets');
 
-            $_SESSION['flash_success'] = "Đã duyệt và phân công phiếu {$code} thành công.";
+            $_SESSION['flash_success'] = "Ticket {$code} approved and assigned successfully.";
         } else {
-            $_SESSION['flash_error'] = 'Có lỗi xảy ra khi phân công phiếu. Vui lòng thử lại.';
+            $_SESSION['flash_error'] = 'Failed to assign ticket. Please try again.';
         }
 
         header('Location: ' . BASE_URL . '/manager/tickets?tab=' . urlencode($returnTab));
@@ -233,7 +233,7 @@ class ManagerController extends Controller {
         $reason   = trim($_POST['rejection_reason'] ?? '');
 
         if ($ticketId <= 0 || $reason === '') {
-            $_SESSION['flash_error'] = 'Vui lòng nhập lý do từ chối phiếu báo hỏng.';
+            $_SESSION['flash_error'] = 'Please provide a reason for rejecting this ticket.';
             header('Location: ' . BASE_URL . '/manager/tickets?tab=pending');
             exit;
         }
@@ -242,7 +242,7 @@ class ManagerController extends Controller {
         $ticket      = $ticketModel->findById($ticketId);
 
         if (!$ticket) {
-            $_SESSION['flash_error'] = 'Không tìm thấy phiếu yêu cầu.';
+            $_SESSION['flash_error'] = 'Ticket not found.';
             header('Location: ' . BASE_URL . '/manager/tickets?tab=pending');
             exit;
         }
@@ -251,13 +251,88 @@ class ManagerController extends Controller {
         if ($ok) {
             $notifModel = $this->model('NotificationModel');
             $code = $ticket['ticket_code'];
-            $notifModel->create((int) $ticket['creator_id'], "Ticket Rejected: {$code}", "Phiếu \"{$ticket['title']}\" đã bị từ chối. Lý do: {$reason}", 'Status_Update', '/user/tickets');
-            $_SESSION['flash_success'] = "Đã từ chối phiếu {$code}.";
+            $notifModel->create((int) $ticket['creator_id'], "Ticket Rejected: {$code}", "Your request \"{$ticket['title']}\" was rejected. Reason: {$reason}", 'Status_Update', '/user/tickets');
+            $_SESSION['flash_success'] = "Ticket {$code} has been rejected.";
         } else {
-            $_SESSION['flash_error'] = 'Có lỗi xảy ra khi từ chối phiếu.';
+            $_SESSION['flash_error'] = 'Failed to reject ticket. Please try again.';
         }
 
         header('Location: ' . BASE_URL . '/manager/tickets?tab=rejected');
+        exit;
+    }
+
+    /**
+     * Page 2: Reports & Analytics (FR-M03, FR-M04, FR-M06)
+     * URL: /manager/reports
+     */
+    public function reports(): void {
+        $range = $_GET['range'] ?? 'all';
+        if (!in_array($range, ['all', 'week', 'month', 'quarter'], true)) {
+            $range = 'all';
+        }
+
+        $reportModel    = $this->model('ReportModel');
+        $summary        = $reportModel->getSummaryMetrics($range);
+        $statusOverview = $reportModel->getTicketsByStatus($range);
+        $assetFailures  = $reportModel->getAssetFailureAnalysis($range);
+        $detailedRows   = $reportModel->getDetailedTicketReport($range);
+
+        $this->view('manager/reports', [
+            'page_title'         => 'Reports & Analytics - Campus Helpdesk',
+            'breadcrumb_current' => 'Reports & Analytics',
+            'current_nav'        => 'reports',
+            'current_range'      => $range,
+            'summary'            => $summary,
+            'status_overview'    => $statusOverview,
+            'asset_failures'     => $assetFailures,
+            'detailed_rows'      => $detailedRows,
+        ]);
+    }
+
+    /**
+     * Export Detailed Ticket Report to CSV (Excel-compatible)
+     * URL: /manager/exportDetailedReport
+     */
+    public function exportDetailedReport(): void {
+        $range = $_GET['range'] ?? 'all';
+        if (!in_array($range, ['all', 'week', 'month', 'quarter'], true)) {
+            $range = 'all';
+        }
+
+        $reportModel = $this->model('ReportModel');
+        $rows        = $reportModel->getDetailedTicketReport($range);
+
+        $filename = 'campus_helpdesk_detailed_tickets_' . date('Y-m-d') . '.csv';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+
+        fputcsv($out, [
+            'Ticket Code', 'Title', 'Room', 'Building', 'Category', 'Department',
+            'Priority', 'Status', 'Technician', 'SLA Deadline', 'Created At', 'Resolved At', 'CSAT Rating'
+        ]);
+
+        foreach ($rows as $r) {
+            fputcsv($out, [
+                $r['ticket_code'],
+                $r['title'],
+                $r['room_number'],
+                $r['building'],
+                $r['category_name'],
+                $r['department_name'],
+                $r['priority'],
+                str_replace('_', ' ', $r['status']),
+                $r['technician_name'] ?? 'Unassigned',
+                $r['sla_deadline'] ?? 'N/A',
+                $r['created_at'],
+                $r['resolved_at'] ?? '',
+                $r['rating_stars'] !== null ? $r['rating_stars'] . '/5' : 'N/A',
+            ]);
+        }
+
+        fclose($out);
         exit;
     }
 }

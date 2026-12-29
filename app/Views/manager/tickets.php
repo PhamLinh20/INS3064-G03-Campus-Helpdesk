@@ -648,7 +648,7 @@ $statusMap = [
     const dl = new Date(document.getElementById('ap-deadline').value);
     if (isNaN(dl.getTime()) || dl.getTime() <= Date.now()) {
       e.preventDefault();
-      alert('SLA Deadline phải lớn hơn thời điểm hiện tại.');
+      alert('SLA deadline must be in the future.');
     }
   });
 </script>
