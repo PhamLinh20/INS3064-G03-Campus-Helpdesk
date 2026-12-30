@@ -24,6 +24,7 @@ $breadcrumb_current = $breadcrumb_current ?? 'User Management';
 $rows = $rows ?? [];
 $departments = $departments ?? [];
 $current_user_id = (int) ($current_user_id ?? 0);
+$csrf_token = $csrf_token ?? '';
 $flash = $flash ?? null;
 $form_error = $form_error ?? null;
 $current_nav = $current_nav ?? 'users';
@@ -203,13 +204,28 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
                               data-record="<?= $e(json_encode($record, $jsonFlags)) ?>">
                         <span class="material-symbols-outlined text-[20px]">edit</span>
                       </button>
-                      <form method="post" action="<?= BASE_URL ?>/master/users" class="js-toggle"
-                            data-confirm="<?= $e(($isActive ? 'Deactivate ' : 'Activate ') . $row['full_name'] . '?') ?>">
+                      <form method="post" action="<?= BASE_URL ?>/master/users" class="js-confirm-form inline"
+                            data-confirm-title="<?= $e($isActive ? 'Deactivate Account' : 'Activate Account') ?>"
+                            data-confirm-msg="<?= $e(($isActive ? 'Deactivate ' : 'Activate ') . $row['full_name'] . '?') ?>"
+                            data-confirm-btn="<?= $isActive ? 'Deactivate' : 'Activate' ?>">
+                        <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
                         <input type="hidden" name="form_action" value="toggle">
                         <input type="hidden" name="record_id" value="<?= (int) $row['user_id'] ?>">
                         <button type="submit" <?= $isSelf ? 'disabled title="You cannot deactivate your own account"' : 'title="' . ($isActive ? 'Deactivate' : 'Activate') . '"' ?>
                                 class="relative inline-flex w-11 h-6 rounded-full transition-colors <?= $isActive ? 'bg-[#1d4ed8]' : 'bg-slate-300' ?> <?= $isSelf ? 'opacity-50 cursor-not-allowed' : '' ?>">
                           <span class="absolute top-0.5 <?= $isActive ? 'left-[22px]' : 'left-0.5' ?> w-5 h-5 rounded-full bg-white shadow transition-all"></span>
+                        </button>
+                      </form>
+                      <form method="post" action="<?= BASE_URL ?>/master/users" class="js-confirm-form inline"
+                            data-confirm-title="Delete Account"
+                            data-confirm-msg="<?= $e('Delete account ' . $row['full_name'] . '? Technicians with active tickets or users with existing records cannot be deleted.') ?>"
+                            data-confirm-btn="Delete" data-confirm-danger="1">
+                        <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
+                        <input type="hidden" name="form_action" value="delete">
+                        <input type="hidden" name="record_id" value="<?= (int) $row['user_id'] ?>">
+                        <button type="submit" <?= $isSelf ? 'disabled title="You cannot delete your own account"' : 'title="Delete account"' ?>
+                                class="text-red-600 hover:text-red-800 <?= $isSelf ? 'opacity-40 cursor-not-allowed' : '' ?>">
+                          <span class="material-symbols-outlined text-[20px]">delete</span>
                         </button>
                       </form>
                     </div>
@@ -232,6 +248,7 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
   <div class="absolute inset-0 bg-black/40" data-close-modal></div>
   <form id="user-form" method="post" action="<?= BASE_URL ?>/master/users" novalidate
         class="relative w-full max-w-[460px] bg-white rounded-2xl shadow-xl px-8 py-7 flex flex-col gap-4">
+    <input type="hidden" name="csrf_token" value="<?= $e($csrf_token) ?>">
     <input type="hidden" name="form_action" value="create">
     <input type="hidden" name="record_id" value="">
     <input type="hidden" name="user_code" value="">
@@ -302,6 +319,19 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
       <button id="submit-btn" type="submit" class="h-10 rounded-lg bg-primary text-white text-[14px] font-medium shadow-sm hover:bg-[#00225c]">Create User</button>
     </div>
   </form>
+</div>
+
+<!-- Hộp thoại xác nhận Xóa / Đổi trạng thái -->
+<div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
+  <div class="absolute inset-0 bg-black/40" data-close-confirm></div>
+  <div class="relative w-full max-w-[400px] bg-white rounded-2xl shadow-xl p-6 flex flex-col gap-4">
+    <h3 id="confirm-title" class="text-[18px] font-bold text-on-surface">Confirm Action</h3>
+    <p id="confirm-msg" class="text-[14px] text-on-surface-variant"></p>
+    <div class="flex justify-end gap-3 pt-2">
+      <button type="button" data-close-confirm class="px-4 h-10 rounded-lg text-[14px] font-medium text-on-surface hover:bg-surface-container-low">Cancel</button>
+      <button type="button" id="confirm-ok" class="px-5 h-10 rounded-lg text-white text-[14px] font-medium bg-primary hover:bg-[#00225c]">Confirm</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -386,8 +416,29 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
       form.elements.is_active.disabled = false;
     });
 
-    document.querySelectorAll('form.js-toggle').forEach(function (f) {
-      f.addEventListener('submit', function (ev) { if (!window.confirm(f.dataset.confirm)) ev.preventDefault(); });
+    const confirmModal = document.getElementById('confirm-modal');
+    let pendingForm = null;
+    document.querySelectorAll('form.js-confirm-form').forEach(function (f) {
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        pendingForm = f;
+        document.getElementById('confirm-title').textContent = f.dataset.confirmTitle || 'Confirm Action';
+        document.getElementById('confirm-msg').textContent = f.dataset.confirmMsg || 'Are you sure?';
+        const okBtn = document.getElementById('confirm-ok');
+        okBtn.textContent = f.dataset.confirmBtn || 'Confirm';
+        okBtn.className = 'px-5 h-10 rounded-lg text-white text-[14px] font-medium '
+          + (f.dataset.confirmDanger === '1' ? 'bg-red-600 hover:bg-red-700' : 'bg-primary hover:bg-[#00225c]');
+        confirmModal.classList.remove('hidden'); confirmModal.classList.add('flex');
+      });
+    });
+    document.getElementById('confirm-ok').addEventListener('click', function () {
+      if (pendingForm) pendingForm.submit();
+    });
+    confirmModal.querySelectorAll('[data-close-confirm]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        confirmModal.classList.add('hidden'); confirmModal.classList.remove('flex');
+        pendingForm = null;
+      });
     });
 
     // Tìm kiếm + lọc
