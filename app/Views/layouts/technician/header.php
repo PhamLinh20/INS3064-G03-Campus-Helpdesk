@@ -196,10 +196,11 @@ if (empty($userInitials)) $userInitials = 'NDA';
   </div>
 
   <!-- Search Input -->
-  <div class="flex items-center w-96 relative">
+  <form method="GET" action="<?= BASE_URL ?>/technician/tasks" class="flex items-center w-96 relative">
+    <input type="hidden" name="tab" value="all">
     <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[18px]">search</span>
-    <input class="w-full pl-9 pr-12 py-1.5 bg-surface-container-low rounded-xl text-body-sm font-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:bg-surface-container-lowest transition-colors border border-transparent focus:border-surface-variant" placeholder="Search ticket #, serial, room, or staff name..." type="text">
-  </div>
+    <input name="q" value="<?= htmlspecialchars($_GET['q'] ?? '') ?>" class="w-full pl-9 pr-4 py-1.5 bg-surface-container-low rounded-xl text-body-sm font-body-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:bg-surface-container-lowest transition-colors border border-transparent focus:border-surface-variant" placeholder="Search ticket #, room, or asset..." type="text">
+  </form>
 
   <!-- Right Actions: Notifications & Avatar with Dropdown -->
   <div class="flex items-center gap-space-md">
