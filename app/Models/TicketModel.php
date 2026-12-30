@@ -162,4 +162,113 @@ class TicketModel {
             return null;
         }
     }
+
+    /**
+     * Lấy danh sách phiếu của chính người dùng hiện tại (có lọc theo trạng thái & từ khóa)
+     */
+    public function getTicketsByUser(int $userId, string $status = '', string $search = ''): array {
+        $sql = "SELECT t.*,
+                       c.room_number, c.building, c.floor,
+                       a.asset_code, a.asset_name,
+                       cat.category_name, d.department_name,
+                       s.survey_id, s.rating_stars
+                FROM tickets t
+                INNER JOIN classrooms c ON t.classroom_id = c.classroom_id
+                LEFT JOIN assets a ON t.asset_id = a.asset_id
+                INNER JOIN ticket_categories cat ON t.category_id = cat.category_id
+                INNER JOIN departments d ON cat.department_id = d.department_id
+                LEFT JOIN satisfaction_surveys s ON t.ticket_id = s.ticket_id
+                WHERE t.creator_id = :user_id";
+
+        $params = [':user_id' => $userId];
+
+        $allowedStatuses = ['Pending', 'Assigned', 'Received', 'In_Progress', 'Completed', 'Closed'];
+        if ($status !== '' && in_array($status, $allowedStatuses, true)) {
+            $sql .= " AND t.status = :status";
+            $params[':status'] = $status;
+        }
+
+        if ($search !== '') {
+            $sql .= " AND (t.ticket_code LIKE :search OR t.title LIKE :search OR c.room_number LIKE :search)";
+            $params[':search'] = '%' . $search . '%';
+        }
+
+        $sql .= " ORDER BY t.created_at DESC, t.ticket_id DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Đếm tổng số phiếu của người dùng (hiển thị badge trên Sidebar)
+     */
+    public function countTicketsByUser(int $userId): int {
+        $stmt = $this->db->prepare("SELECT COUNT(*) FROM tickets WHERE creator_id = :user_id");
+        $stmt->execute([':user_id' => $userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Lấy chi tiết 1 phiếu thuộc về đúng người dùng hiện tại
+     */
+    public function getTicketDetailForUser(int $ticketId, int $userId): ?array {
+        $sql = "SELECT t.*,
+                       c.room_number, c.building, c.floor,
+                       a.asset_code, a.asset_name,
+                       cat.category_name, d.department_name,
+                       s.survey_id, s.rating_stars, s.feedback_comment
+                FROM tickets t
+                INNER JOIN classrooms c ON t.classroom_id = c.classroom_id
+                LEFT JOIN assets a ON t.asset_id = a.asset_id
+                INNER JOIN ticket_categories cat ON t.category_id = cat.category_id
+                INNER JOIN departments d ON cat.department_id = d.department_id
+                LEFT JOIN satisfaction_surveys s ON t.ticket_id = s.ticket_id
+                WHERE t.ticket_id = :ticket_id AND t.creator_id = :user_id
+                LIMIT 1";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':ticket_id' => $ticketId, ':user_id' => $userId]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    /**
+     * Lấy lịch sử thay đổi trạng thái của 1 phiếu
+     */
+    public function getTicketStatusLogs(int $ticketId): array {
+        $sql = "SELECT l.*, u.full_name AS changed_by_name, u.role AS changed_by_role
+                FROM ticket_status_logs l
+                INNER JOIN users u ON l.changed_by = u.user_id
+                WHERE l.ticket_id = :ticket_id
+                ORDER BY l.created_at ASC, l.log_id ASC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':ticket_id' => $ticketId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Hủy/Xóa phiếu khi đang ở trạng thái Pending (FR-U04)
+     * @return array ['ok' => bool, 'image_path' => ?string]
+     */
+    public function cancelPendingTicket(int $ticketId, int $userId): array {
+        $stmt = $this->db->prepare(
+            "SELECT ticket_id, status, image_path FROM tickets WHERE ticket_id = :id AND creator_id = :user_id LIMIT 1"
+        );
+        $stmt->execute([':id' => $ticketId, ':user_id' => $userId]);
+        $ticket = $stmt->fetch();
+
+        if (!$ticket || $ticket['status'] !== 'Pending') {
+            return ['ok' => false, 'image_path' => null];
+        }
+
+        $del = $this->db->prepare("DELETE FROM tickets WHERE ticket_id = :id AND creator_id = :user_id AND status = 'Pending'");
+        $ok = $del->execute([':id' => $ticketId, ':user_id' => $userId]) && $del->rowCount() > 0;
+
+        return [
+            'ok'         => $ok,
+            'image_path' => $ok ? ($ticket['image_path'] ?? null) : null,
+        ];
+    }
 }
