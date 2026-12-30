@@ -289,6 +289,19 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
   </main>
 </div>
 
+<!-- Hộp thoại xác nhận Xóa / Đổi trạng thái -->
+<div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
+  <div class="absolute inset-0 bg-black/40" data-close-confirm></div>
+  <div class="relative w-full max-w-[400px] bg-white rounded-2xl shadow-xl p-6 flex flex-col gap-4">
+    <h3 id="confirm-title" class="text-[18px] font-bold text-on-surface">Confirm Action</h3>
+    <p id="confirm-msg" class="text-[14px] text-on-surface-variant"></p>
+    <div class="flex justify-end gap-3 pt-2">
+      <button type="button" data-close-confirm class="px-4 h-10 rounded-lg text-[14px] font-medium text-on-surface hover:bg-surface-container-low">Cancel</button>
+      <button type="button" id="confirm-ok" class="px-5 h-10 rounded-lg text-white text-[14px] font-medium bg-primary hover:bg-[#00225c]">Confirm</button>
+    </div>
+  </div>
+</div>
+
 <script>
   (function () {
     const search = document.getElementById('room-search');
@@ -398,18 +411,5 @@ require_once APPROOT . '/app/Views/layouts/manager/sidebar.php';
     sortRooms();
   })();
 </script>
-
-<!-- Hộp thoại xác nhận Xóa / Đổi trạng thái -->
-<div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
-  <div class="absolute inset-0 bg-black/40" data-close-confirm></div>
-  <div class="relative w-full max-w-[400px] bg-white rounded-2xl shadow-xl p-6 flex flex-col gap-4">
-    <h3 id="confirm-title" class="text-[18px] font-bold text-on-surface">Confirm Action</h3>
-    <p id="confirm-msg" class="text-[14px] text-on-surface-variant"></p>
-    <div class="flex justify-end gap-3 pt-2">
-      <button type="button" data-close-confirm class="px-4 h-10 rounded-lg text-[14px] font-medium text-on-surface hover:bg-surface-container-low">Cancel</button>
-      <button type="button" id="confirm-ok" class="px-5 h-10 rounded-lg text-white text-[14px] font-medium bg-primary hover:bg-[#00225c]">Confirm</button>
-    </div>
-  </div>
-</div>
 
 <?php require_once APPROOT . '/app/Views/layouts/manager/footer.php'; ?>
