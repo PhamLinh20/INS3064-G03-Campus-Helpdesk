@@ -37,7 +37,9 @@ $currentNav = $current_nav ?? 'dashboard';
           <span class="material-symbols-outlined text-[20px]">task_alt</span>
           <span class="font-body-default text-body-default">Assigned Tasks</span>
         </div>
-        <span class="px-space-xs py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-caption text-caption leading-none font-semibold">3</span>
+        <?php if (isset($sidebar_task_count) && (int) $sidebar_task_count > 0): ?>
+          <span class="px-space-xs py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-caption text-caption leading-none font-semibold"><?= (int) $sidebar_task_count ?></span>
+        <?php endif; ?>
       </a>
 
       <!-- Asset Lookup -->
