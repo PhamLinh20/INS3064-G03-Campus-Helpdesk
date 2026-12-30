@@ -9,6 +9,7 @@ class UserController extends Controller {
     private UserModel $userModel;
     private TicketModel $ticketModel;
     private NotificationModel $notificationModel;
+    private SurveyModel $surveyModel;
 
     public function __construct() {
         // Chỉ cho phép Student và Lecturer truy cập
@@ -16,13 +17,28 @@ class UserController extends Controller {
         $this->userModel = $this->model('UserModel');
         $this->ticketModel = $this->model('TicketModel');
         $this->notificationModel = $this->model('NotificationModel');
+        $this->surveyModel = $this->model('SurveyModel');
     }
 
     public function dashboard(): void {
+        $userId = (int) $_SESSION['user_id'];
+        $allTickets = $this->ticketModel->getTicketsByUser($userId);
+
+        $completedUnrated = null;
+        foreach ($allTickets as $t) {
+            if ($t['status'] === 'Completed' && empty($t['survey_id'])) {
+                $completedUnrated = $t;
+                break;
+            }
+        }
+
         $data = [
-            'page_title' => 'User Dashboard - Campus Helpdesk',
-            'user_name'  => $_SESSION['full_name'] ?? 'User',
-            'role'       => $_SESSION['role'] ?? 'Student'
+            'page_title'       => 'User Dashboard - Campus Helpdesk',
+            'user_name'        => $_SESSION['full_name'] ?? 'User',
+            'role'             => $_SESSION['role'] ?? 'Student',
+            'myTicketsCount'   => count($allTickets),
+            'recentTickets'    => array_slice($allTickets, 0, 5),
+            'completedUnrated' => $completedUnrated,
         ];
         $this->view('user/dashboard', $data);
     }
@@ -275,6 +291,59 @@ class UserController extends Controller {
             'success'     => $success,
             'error'       => $error,
             'form_action' => BASE_URL . '/user/profile',
+        ]);
+    }
+
+    /**
+     * Trang đánh giá dịch vụ 1-5 sao & tự động đóng ticket (/user/rate?id={id})
+     */
+    public function rate(?string $paramId = null): void {
+        $userId = (int) $_SESSION['user_id'];
+        $ticketId = (int) ($_GET['id'] ?? $_POST['ticket_id'] ?? $paramId ?? 0);
+
+        $ticket = $ticketId > 0 ? $this->ticketModel->getTicketDetailForUser($ticketId, $userId) : null;
+
+        if (!$ticket) {
+            $_SESSION['flash_error'] = 'Ticket not found or you do not have permission to rate it.';
+            header('Location: ' . BASE_URL . '/user/tickets');
+            exit;
+        }
+
+        if ($ticket['status'] !== 'Completed' || !empty($ticket['survey_id'])) {
+            $_SESSION['flash_error'] = 'Only Completed tickets without an existing rating can be rated.';
+            header('Location: ' . BASE_URL . '/user/tickets');
+            exit;
+        }
+
+        $error = '';
+        $oldStars = 0;
+        $oldFeedback = '';
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $stars = (int) ($_POST['rating_stars'] ?? 0);
+            $feedback = trim($_POST['feedback_comment'] ?? '');
+            $oldStars = $stars;
+            $oldFeedback = $feedback;
+
+            if ($stars < 1 || $stars > 5) {
+                $error = 'Please select a star rating between 1 and 5.';
+            } else {
+                if ($this->surveyModel->submitSurveyAndCloseTicket($ticketId, $userId, $stars, $feedback)) {
+                    $_SESSION['flash_success'] = 'Thank you for your ' . $stars . '-star rating! Ticket ' . $ticket['ticket_code'] . ' is now Closed.';
+                    header('Location: ' . BASE_URL . '/user/tickets');
+                    exit;
+                } else {
+                    $error = 'Could not submit your rating. Please try again.';
+                }
+            }
+        }
+
+        $this->view('user/rate', [
+            'ticket'         => $ticket,
+            'myTicketsCount' => $this->ticketModel->countTicketsByUser($userId),
+            'error'          => $error,
+            'old_stars'      => $oldStars,
+            'old_feedback'   => $oldFeedback,
         ]);
     }
 }
