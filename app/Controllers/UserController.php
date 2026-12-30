@@ -28,15 +28,75 @@ class UserController extends Controller {
     }
 
     /**
-     * Điều hướng các đường dẫn dạng /user/tickets/* (tương thích link Sidebar & Dashboard)
+     * Danh sách My Tickets & điều hướng /user/tickets/*
      */
     public function tickets(?string $subAction = null, ?string $param = null): void {
         if ($subAction === 'create') {
             $this->create();
             return;
         }
-        // Phần 3 sẽ triển khai danh sách My Tickets tại đây
-        $this->create();
+        if ($subAction === 'cancel') {
+            $this->cancelTicket();
+            return;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+        $statusFilter = trim($_GET['status'] ?? '');
+        $searchQuery = trim($_GET['q'] ?? '');
+
+        $detailTicket = null;
+        $detailLogs = [];
+        if ($subAction === 'detail' && !empty($param)) {
+            $detailId = (int) $param;
+            $detailTicket = $this->ticketModel->getTicketDetailForUser($detailId, $userId);
+            if ($detailTicket) {
+                $detailLogs = $this->ticketModel->getTicketStatusLogs($detailId);
+            }
+        }
+
+        $success = $_SESSION['flash_success'] ?? '';
+        $error = $_SESSION['flash_error'] ?? '';
+        unset($_SESSION['flash_success'], $_SESSION['flash_error']);
+
+        $this->view('user/tickets', [
+            'tickets'        => $this->ticketModel->getTicketsByUser($userId, $statusFilter, $searchQuery),
+            'myTicketsCount' => $this->ticketModel->countTicketsByUser($userId),
+            'status_filter'  => $statusFilter,
+            'search_query'   => $searchQuery,
+            'detail_ticket'  => $detailTicket,
+            'detail_logs'    => $detailLogs,
+            'success'        => $success,
+            'error'          => $error,
+        ]);
+    }
+
+    /**
+     * Hủy / Xóa phiếu đang ở trạng thái Pending (FR-U04)
+     */
+    public function cancelTicket(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . BASE_URL . '/user/tickets');
+            exit;
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+        $ticketId = (int) ($_POST['ticket_id'] ?? 0);
+
+        $result = $this->ticketModel->cancelPendingTicket($ticketId, $userId);
+        if ($result['ok']) {
+            if (!empty($result['image_path'])) {
+                $fullPath = APPROOT . '/' . ltrim($result['image_path'], '/');
+                if (is_file($fullPath)) {
+                    @unlink($fullPath);
+                }
+            }
+            $_SESSION['flash_success'] = 'Pending ticket has been cancelled and removed.';
+        } else {
+            $_SESSION['flash_error'] = 'Cannot cancel this ticket. Only your own Pending tickets can be cancelled.';
+        }
+
+        header('Location: ' . BASE_URL . '/user/tickets');
+        exit;
     }
 
     /**
